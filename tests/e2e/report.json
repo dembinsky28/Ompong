@@ -1,0 +1,133 @@
+{
+  "generatedAt": "2026-12-22T19:38:15.162Z",
+  "total": 25,
+  "passed": 25,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Shell prototipe jalan di Chromium",
+      "pass": true,
+      "detail": "http://127.0.0.1:8931"
+    },
+    {
+      "name": "Address bar/navigate ke situs uji lokal",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Tab baru",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Ganti tab",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Back/forward",
+      "pass": true,
+      "detail": "http://127.0.0.1:8931/site/home -> http://127.0.0.1:8931/site/page2"
+    },
+    {
+      "name": "Reload benar-benar memuat ulang",
+      "pass": true,
+      "detail": "hit page2 3->4"
+    },
+    {
+      "name": "Bookmark tersimpan",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Riwayat tercatat",
+      "pass": true,
+      "detail": "[\"http://127.0.0.1:8931/site/home\",\"http://127.0.0.1:8931/site/page2\"]"
+    },
+    {
+      "name": "Unduhan berkas uji",
+      "pass": true,
+      "detail": "Berkas uji unduhan Ompong Browser.\nJika berkas ini terunduh,"
+    },
+    {
+      "name": "Pengaturan tersimpan setelah reload shell",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Mode privat tidak mencatat riwayat",
+      "pass": true,
+      "detail": "3->3"
+    },
+    {
+      "name": "Governor Rust memutuskan discard tab lama",
+      "pass": true,
+      "detail": "[{\"action\":\"discard\",\"id\":2},{\"action\":\"suspend\",\"id\":3}]"
+    },
+    {
+      "name": "Tab latar ditidurkan governor",
+      "pass": true,
+      "detail": "state=suspended"
+    },
+    {
+      "name": "Tab latar lama di-discard dari RAM (iframe dilepas)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Shield memblokir permintaan iklan/pelacak fixture YouTube",
+      "pass": true,
+      "detail": "https://googlesyndication.com/ad.png [||googlesyndication.com^] | https://doubleclick.net/ad.js [||doubleclick.net^] | https://www.google-analytics.com/analytics.js [||google-analytics.com^] | https://youtube.com/pagead/ads [||youtube.com/pagead/] | https://youtube.com/ptracking [||youtube.com/ptracking] || allowed:  || contexts: http://127.0.0.1:8931,http://127.0.0.1:8931,http://youtube.com:8931 || iframe: http://127.0.0.1:8931/site/page2,http://youtube.com:8931/video"
+    },
+    {
+      "name": "Script iklan tidak berjalan di halaman fixture",
+      "pass": true,
+      "detail": "__adLoaded=false"
+    },
+    {
+      "name": "Kosmetik Shield menyembunyikan slot iklan fixture",
+      "pass": true,
+      "detail": "display=none, 24 selector dari Rust"
+    },
+    {
+      "name": "Panel Shield tampil dengan penghitung nyata",
+      "pass": true,
+      "detail": "{\"ads\":4,\"trackers\":1,\"total\":5}"
+    },
+    {
+      "name": "Shield dimatikan per situs: iklan fixture kembali tampil",
+      "pass": true,
+      "detail": "__adLoaded=true, display=inline"
+    },
+    {
+      "name": "Shield memblokir permintaan iklan fixture Spotify",
+      "pass": true,
+      "detail": "https://doubleclick.net/ad.js [||doubleclick.net^] | https://open.spotify.com/ads/banner [||open.spotify.com/ads/]"
+    },
+    {
+      "name": "Kosmetik Shield menyembunyikan slot iklan Spotify fixture",
+      "pass": true,
+      "detail": "display=none"
+    },
+    {
+      "name": "Ekstensi unpacked MV3 terpasang (manifest divalidasi Rust core)",
+      "pass": true,
+      "detail": "{\"installResult\":{\"ok\":true,\"name\":\"Ompong Contoh\",\"permissions\":[\"storage\",\"activeTab\",\"https://youtube.com/*\"],\"result\":{\"ok\":true,\"name\":\"Ompong Contoh\",\"version\":\"1.0.0\",\"manifestVersion\":3,\"hasPopup\":true,\"permissions\":[{\"key\":\"https://youtube.com/*\",\"label\":\"Mengakses https://youtube.com/*\",\"risk\":\"sedang\",\"optional\":false},{\"key\":\"activeTab\",\"label\":\"Mengakses tab yang sedang dibuka saat ikon diklik\",\"risk\":\"rendah\",\"optional\":false},{\"key\":\"storage\",\"label\":\"Menyimpan data ekstensi sendiri\",\"risk\":\"rendah\",\"optional\":false}]}},\"extState\":{\"installed\":true,\"badge\":\"1\"}}"
+    },
+    {
+      "name": "Badge + popup ekstensi tampil",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Content script ekstensi bekerja di halaman fixture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Tutup tab",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}
