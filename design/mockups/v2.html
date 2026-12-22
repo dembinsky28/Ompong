@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ompong Browser — mockup v2</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --chrome:#171423; --chrome2:#1e1a2e; --panel:#241f38; --panel2:#2b2544;
+    --line:rgba(255,255,255,.09); --text:#f4f2fa; --muted:#a49ec0; --muted2:#7e78a0;
+    --teal:#14c8a8; --green:#7ee06b; --lime:#d8e94e; --indigo:#5b5bd6;
+    --grad:linear-gradient(92deg,#2e7fe8,#14c8a8 45%,#7ee06b 78%,#d8e94e);
+  }
+  html,body{height:100%}
+  body{font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;background:var(--chrome);color:var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+  svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .window{display:flex;flex-direction:column;height:100vh}
+
+  /* ---------- tab strip ---------- */
+  .tabstrip{display:flex;align-items:center;gap:6px;height:46px;padding:6px 10px 0;background:var(--chrome)}
+  .tab{display:flex;align-items:center;gap:9px;height:36px;padding:0 12px;border-radius:10px;background:var(--panel2);font-size:13.5px;white-space:nowrap;position:relative}
+  .tab.active{width:276px}
+  .tab.active::after{content:"";position:absolute;left:34px;right:34px;bottom:-1px;height:3px;border-radius:3px;background:var(--grad)}
+  .tab.sleep{width:196px;background:transparent;color:var(--muted)}
+  .tab .x{margin-left:auto;color:var(--muted);font-size:15px;line-height:1}
+  .tab .moon{color:#8f89b5}
+  .newtab{width:32px;height:32px;display:grid;place-items:center;font-size:19px;color:#cfcae6;border-radius:8px}
+  .wincontrols{margin-left:auto;display:flex;gap:34px;padding-right:8px;color:#cfcae6;font-size:13px;align-items:center}
+  .wincontrols .sq{width:11px;height:11px;border:1.4px solid currentColor;border-radius:2px}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{display:flex;align-items:center;gap:4px;height:54px;padding:6px 12px;background:var(--chrome)}
+  .navbtn{width:34px;height:34px;display:grid;place-items:center;color:#d8d4ec;border-radius:9px}
+  .navbtn.dim{color:#5d5780}
+  .addrwrap{flex:1;margin:0 8px;padding:1.6px;border-radius:999px;background:var(--grad)}
+  .addr{display:flex;align-items:center;gap:10px;height:40px;padding:0 18px;border-radius:999px;background:#211c33;font-size:14.5px;color:var(--text)}
+  .addr .cursor{width:1.6px;height:18px;background:#fff}
+  .addrwrap.plain-wrap{background:transparent;padding:0}
+  .addr.plain{background:var(--panel);border:1px solid var(--line);height:42px}
+  .addr svg{color:var(--muted);width:16px;height:16px}
+  .ext{display:flex;gap:6px;align-items:center;margin-right:2px}
+  .ext .tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;position:relative;background:#2b2544;border:1px solid var(--line)}
+  .ext .tile .badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#14c8a8;color:#06231c;font-size:10px;font-weight:800;display:grid;place-items:center}
+  .mempill{display:flex;align-items:center;gap:8px;height:38px;padding:0 18px 0 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13.5px;color:#e6e2f5}
+  .mempill svg{color:var(--teal);width:17px;height:17px}
+  .dots{width:34px;text-align:center;color:#d8d4ec;font-size:17px;letter-spacing:2px}
+
+  /* ---------- bookmark bar ---------- */
+  .bookmarks{display:flex;gap:26px;align-items:center;height:36px;padding:0 16px;background:var(--chrome);border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;color:#ddd9ef}
+  .bookmarks span{display:flex;gap:8px;align-items:center}
+  .fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff}
+
+  /* ---------- home ---------- */
+  .home{position:relative;flex:1;overflow:hidden}
+  .wallpaper{position:absolute;inset:0;width:100%;height:100%}
+  .homeinner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;padding-top:118px}
+  .clock{font-size:104px;font-weight:600;letter-spacing:-1px;line-height:1;text-shadow:0 3px 26px rgba(0,0,0,.45)}
+  .greet{margin-top:14px;font-size:16.5px;font-weight:600;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .searchwrap{margin-top:44px;width:764px;max-width:88vw;padding:1.6px;border-radius:999px;background:linear-gradient(92deg,rgba(46,127,232,.85),rgba(20,200,168,.9) 45%,rgba(126,224,107,.9) 78%,rgba(216,233,78,.9));box-shadow:0 14px 44px rgba(0,0,0,.45)}
+  .search{display:flex;align-items:center;gap:14px;height:62px;padding:0 8px 0 24px;border-radius:999px;background:rgba(16,13,28,.88);font-size:16px;color:#c9c3e2}
+  .search .go{margin-left:auto;width:48px;height:48px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#0a2018}
+  .search .go svg{width:20px;height:20px;stroke-width:2.4}
+  .shortcuts{display:flex;gap:34px;margin-top:52px}
+  .sc{text-align:center;font-size:13.5px;font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+  .sc .tile{width:84px;height:84px;margin-bottom:10px;border-radius:23px;background:rgba(22,18,38,.78);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .sc .inner{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:19px;font-weight:800;color:#fff}
+  .cornerpill{position:absolute;bottom:20px;z-index:3;display:flex;gap:9px;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:rgba(20,16,34,.72);border:1px solid rgba(255,255,255,.16);font-size:14px;font-weight:600;backdrop-filter:blur(6px)}
+  .cornerpill.left{left:20px}.cornerpill.right{right:20px}
+  .cornerpill svg{color:var(--lime);width:17px;height:17px}
+
+  /* ---------- settings ---------- */
+  .settings{flex:1;display:flex;gap:30px;padding:20px 26px 26px;background:#14101f;overflow:hidden}
+  .sidebar{width:288px;flex:none;border-radius:18px;background:var(--panel);padding:22px 14px;display:flex;flex-direction:column}
+  .brand{display:flex;align-items:center;gap:13px;padding:2px 12px 20px;font-size:21px;font-weight:700}
+  .menu{display:flex;flex-direction:column;gap:4px}
+  .menu a{display:flex;align-items:center;gap:14px;height:50px;padding:0 16px;border-radius:12px;font-size:15.5px;font-weight:600;color:#b7b1d4;text-decoration:none;position:relative}
+  .menu a svg{width:19px;height:19px}
+  .menu a.active{color:#fff;background:linear-gradient(92deg,rgba(46,127,232,.38),rgba(20,200,168,.30) 55%,rgba(126,224,107,.22))}
+  .menu a.active::before{content:"";position:absolute;left:-14px;width:4px;height:26px;border-radius:4px;background:var(--grad)}
+  .sidefoot{margin-top:auto;padding:14px 16px 2px;font-size:12.5px;color:var(--muted2);line-height:1.55}
+  .content{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px}
+  .hero{position:relative;border-radius:20px;padding:34px 38px;background:linear-gradient(94deg,#2456c8,#0ea88f 48%,#57c94e 82%,#a8d93a);overflow:hidden;flex:none}
+  .hero{color:#fff}.hero h1{font-size:36px;font-weight:650}
+  .hero p{margin-top:8px;font-size:16px;color:rgba(255,255,255,.92)}
+  .hero .ring1,.hero .ring2{position:absolute;border-radius:50%;background:rgba(255,255,255,.13)}
+  .hero .ring1{width:210px;height:210px;right:52px;top:-42px}
+  .hero .ring2{width:128px;height:128px;right:92px;top:6px;background:rgba(255,255,255,.16);display:grid;place-items:center;color:#fff}
+  .hero .ring2 svg{width:52px;height:52px;stroke-width:1.5}
+  .hero .store{margin-top:20px;display:inline-flex;gap:9px;align-items:center;height:42px;padding:0 20px;border-radius:999px;background:#fff;color:#0b3d2e;font-size:14.5px;font-weight:700}
+  .card{background:var(--panel);border-radius:18px;padding:22px 24px}
+  .cardhead{display:flex;align-items:center;gap:13px;font-size:16.5px;font-weight:650;margin-bottom:18px}
+  .cardhead .chip{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(46,127,232,.35),rgba(20,200,168,.35));color:#7fe8d2}
+  .cardhead .total{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600}
+  .extgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .extcard{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--panel2)}
+  .extcard .top{display:flex;align-items:center;gap:13px}
+  .extcard .tile{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:18px;font-weight:800;color:#fff;flex:none}
+  .extcard .name{font-size:15.5px;font-weight:650}
+  .extcard .ver{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .rampill{margin-left:auto;font-size:12px;font-weight:700;color:#8ff0d8;background:rgba(20,200,168,.14);padding:5px 11px;border-radius:999px;white-space:nowrap}
+  .rampill.sleep{color:#b7b1d4;background:rgba(255,255,255,.07)}
+  .extcard .perm{margin-top:13px;font-size:13px;color:var(--muted);line-height:1.5}
+  .extcard .row{display:flex;align-items:center;gap:16px;margin-top:14px;font-size:13px;font-weight:600;color:#cfcae6}
+  .switch{margin-left:auto;width:46px;height:26px;border-radius:999px;background:linear-gradient(92deg,#14c8a8,#7ee06b);position:relative;flex:none}
+  .switch::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;right:3px;top:3px}
+  .switch.off{background:#453e63}.switch.off::after{right:auto;left:3px}
+  .notice{display:flex;gap:16px;align-items:center}
+  .notice .chip{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(46,127,232,.35),rgba(20,200,168,.35));color:#7fe8d2;flex:none}
+  .notice b{font-size:15.5px}.notice p{font-size:13.5px;color:var(--muted);margin-top:3px}
+
+  /* ---------- mobile ---------- */
+  body.mobile .window{height:100vh}
+  .mhome{position:relative;flex:1;overflow:hidden;display:flex;flex-direction:column}
+  .mstatus{position:relative;z-index:3;display:flex;justify-content:space-between;padding:16px 22px 4px;font-size:13px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  .maddr{position:relative;z-index:3;margin:12px 16px 0;padding:1.4px;border-radius:999px;background:var(--grad)}
+  .maddr .in{display:flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:999px;background:rgba(18,15,32,.9);font-size:14.5px;color:#c9c3e2}
+  .mclock{position:relative;z-index:2;text-align:center;margin-top:74px}
+  .mclock .t{font-size:76px;font-weight:600;line-height:1;text-shadow:0 3px 24px rgba(0,0,0,.5)}
+  .mclock .d{margin-top:10px;font-size:14.5px;font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+  .msearch{position:relative;z-index:2;margin:34px 22px 0;padding:1.4px;border-radius:999px;background:var(--grad)}
+  .msearch .in{display:flex;align-items:center;gap:12px;height:56px;padding:0 7px 0 20px;border-radius:999px;background:rgba(16,13,28,.9);font-size:15px;color:#c9c3e2}
+  .msearch .go{margin-left:auto;width:44px;height:44px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#0a2018}
+  .msc{position:relative;z-index:2;display:flex;justify-content:space-between;margin:40px 26px 0}
+  .msc .sc .tile{width:68px;height:68px;border-radius:19px}
+  .msc .sc .inner{width:36px;height:36px;border-radius:10px;font-size:16px}
+  .msc .sc{font-size:12.5px}
+  .mbottom{position:relative;z-index:3;margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding:14px 26px 24px;background:linear-gradient(transparent,rgba(10,8,20,.72) 38%)}
+  .mbottom .b{width:44px;height:44px;display:grid;place-items:center;color:#e6e2f5}
+  .tabcount{width:30px;height:30px;border:2px solid #e6e2f5;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700}
+  .mext{display:flex;gap:8px}
+  .mext .tile{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:rgba(30,26,48,.85);border:1px solid rgba(255,255,255,.16);position:relative}
+  .mext .badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:999px;background:#14c8a8;color:#06231c;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+
+  /* ---------- light settings variant ---------- */
+  body.light{--chrome:#c9cce0;--panel:#eef0f8;--panel2:#ffffff;--text:#191631;--muted:#5d5a7d;--line:rgba(25,22,49,.10)}
+  body.light .settings{background:#d6d9ea}
+  body.light .tab{background:#e6e8f4}body.light .tab.sleep{background:transparent}
+  body.light .toolbar,body.light .tabstrip,body.light .bookmarks{background:#c9cce0;color:#26224a}
+  body.light .bookmarks{color:#33305c}
+  body.light .navbtn,body.light .dots,body.light .wincontrols,body.light .newtab{color:#33305c}
+  body.light .addr.plain{background:#eef0f8}
+  body.light .mempill{background:#eef0f8;color:#26224a}
+  body.light .menu a{color:#5d5a7d}body.light .menu a.active{color:#123b31}
+  body.light .extcard .row{color:#33305c}
+  body.light .rampill{color:#0b6e5d;background:rgba(14,168,143,.16)}
+  body.light .rampill.sleep{color:#5d5a7d;background:rgba(25,22,49,.07)}
+
+  /* ---------- Ompong Shield ---------- */
+  .ext .tile.shield{color:#7fe8d2;border-color:rgba(20,200,168,.45);background:linear-gradient(150deg,rgba(46,127,232,.28),rgba(20,200,168,.22) 55%,rgba(126,224,107,.18))}
+  .ext .tile.shield svg{width:18px;height:18px}
+  .shieldpanel{position:absolute;top:106px;right:150px;width:384px;z-index:20;background:#1e1a30;border:1px solid rgba(255,255,255,.13);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.55);padding:20px 22px 16px}
+  .shieldpanel .head{display:flex;align-items:center;gap:12px}
+  .shieldpanel .head .chip{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(46,127,232,.4),rgba(20,200,168,.4));color:#7fe8d2}
+  .shieldpanel .head b{font-size:16.5px}
+  .shieldpanel .site{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .shieldpanel .count{display:flex;align-items:baseline;gap:10px;margin:18px 0 4px}
+  .shieldpanel .count .num{font-size:40px;font-weight:650;line-height:1}
+  .shieldpanel .count .lbl{font-size:13px;color:var(--muted)}
+  .shieldpanel .split{display:flex;gap:8px;margin:12px 0 16px}
+  .shieldpanel .split span{font-size:12.5px;font-weight:650;color:#8ff0d8;background:rgba(20,200,168,.13);padding:6px 12px;border-radius:999px}
+  .shieldpanel .rows{border-top:1px solid var(--line);padding-top:8px}
+  .shieldpanel .row{display:flex;align-items:center;gap:14px;height:44px;font-size:14px;font-weight:600;color:#e6e2f5}
+  .shieldpanel .row small{display:block;font-size:11.5px;color:var(--muted2);font-weight:500;margin-top:1px}
+  .shieldpanel .foot{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.5;color:#b7b1d4}
+
+  /* latar halaman video untuk panel Shield */
+  .ytpage{position:absolute;inset:0;background:#0f0f14;padding:28px 36px;display:flex;gap:28px}
+  .ytmain{flex:1;min-width:0}
+  .ytvideo{aspect-ratio:16/7.2;border-radius:14px;background:linear-gradient(140deg,#1d2b4f,#0e4d4a 55%,#123);display:grid;place-items:center;color:rgba(255,255,255,.85)}
+  .ytvideo .play{width:74px;height:74px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;font-size:26px;padding-left:5px}
+  .yttitle{margin-top:18px;font-size:21px;font-weight:650}
+  .ytmeta{margin-top:8px;font-size:13.5px;color:#a49ec0}
+  .ytside{width:330px;flex:none;display:flex;flex-direction:column;gap:16px;padding-top:2px}
+  .ytrow{display:flex;gap:12px;align-items:center}
+  .ytthumb{width:148px;height:84px;border-radius:10px;flex:none}
+  .ytrow b{font-size:13.5px;line-height:1.35;display:block}
+  .ytrow span{font-size:12px;color:#a49ec0}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ikon garis orisinal -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#2e7fe8"/><stop offset=".45" stop-color="#14c8a8"/>
+      <stop offset=".78" stop-color="#7ee06b"/><stop offset="1" stop-color="#d8e94e"/>
+    </linearGradient>
+    <mask id="slit"><rect width="64" height="64" fill="#fff"/><rect x="44" y="2" width="9" height="26" fill="#000" transform="rotate(45 48 15)"/></mask>
+    <symbol id="logo" viewBox="0 0 64 64">
+      <g mask="url(#slit)" fill="none" stroke="url(#lg)" stroke-width="11">
+        <circle cx="32" cy="32" r="21"/>
+      </g>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2s-.6-1.6-.6-2.6c0-1.2 1-2 2.4-2H18a3.5 3.5 0 0 0 3.5-3.5C21.3 6.6 17 3 12 3z"/><circle cx="7.5" cy="10.5" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16.5" cy="10.5" r="1.1"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10 4a2 2 0 1 1 4 0h6v6a2 2 0 1 0 0 4v6h-6a2 2 0 1 1-4 0H4v-6a2 2 0 1 0 0-4V4z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5 8-5s6.5 1.4 8 5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.7 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.7-3.8-9S9.4 5.6 12 3z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  </defs>
+</svg>
+
+<div class="window" id="win" style="position:relative">
+  <!-- tab strip -->
+  <div class="tabstrip">
+    <div class="tab active">
+      <svg width="19" height="19"><use href="#logo"/></svg>
+      <span id="tabtitle">Tab baru</span><span class="x">×</span>
+    </div>
+    <div class="tab sleep">
+      <svg class="ic moon" style="width:15px;height:15px"><use href="#i-moon"/></svg>
+      <span>Dokumen kerja</span><span class="x">×</span>
+    </div>
+    <div class="newtab">+</div>
+    <div class="wincontrols"><span>—</span><span class="sq"></span><span style="font-size:15px">×</span></div>
+  </div>
+
+  <!-- toolbar -->
+  <div class="toolbar">
+    <div class="navbtn"><svg class="ic"><use href="#i-back"/></svg></div>
+    <div class="navbtn dim"><svg class="ic"><use href="#i-fwd"/></svg></div>
+    <div class="navbtn"><svg class="ic"><use href="#i-reload"/></svg></div>
+    <div class="navbtn"><svg class="ic"><use href="#i-home"/></svg></div>
+    <div class="addrwrap" id="addrwrap"><div class="addr" id="addr">
+      <svg class="ic"><use href="#i-search"/></svg><span id="addrtext"></span><span class="cursor" id="cursor"></span>
+    </div></div>
+    <div class="ext">
+      <div class="tile shield" title="Ompong Shield"><svg class="ic"><use href="#i-shield"/></svg><span class="badge">27</span></div>
+      <div class="tile" style="color:#8ff0d8">uB<span class="badge">12</span></div>
+      <div class="tile" style="color:#a9c6ff">B</div>
+      <div class="tile" style="color:#d8e94e">A</div>
+    </div>
+    <div class="mempill"><svg class="ic"><use href="#i-gauge"/></svg><span id="mem">312 MB</span></div>
+    <div class="dots">···</div>
+  </div>
+
+  <!-- bookmark bar -->
+  <div class="bookmarks">
+    <span><i class="fav" style="background:#8b5cf6;font-style:normal">Y</i>YouTube</span>
+    <span><i class="fav" style="background:#7c6cf0;font-style:normal">G</i>Google</span>
+    <span><i class="fav" style="background:#e0524d;font-style:normal">W</i>Wikipedia</span>
+    <span><i class="fav" style="background:#2e7fe8;font-style:normal">D</i>Drive</span>
+    <span><i class="fav" style="background:#14c8a8;font-style:normal">G</i>GitHub</span>
+  </div>
+
+
+  <!-- ===== PANEL OMPONG SHIELD ===== -->
+  <div class="shieldpanel hidden" id="shieldpanel">
+    <div class="head">
+      <div class="chip"><svg class="ic" style="width:21px;height:21px"><use href="#i-shield"/></svg></div>
+      <div><b>Ompong Shield</b><div class="site">youtube.com · aktif di situs ini</div></div>
+      <span class="switch"></span>
+    </div>
+    <div class="count"><span class="num">27</span><span class="lbl">diblokir di tab ini</span></div>
+    <div class="split"><span>Iklan 18</span><span>Pelacak 9</span></div>
+    <div class="rows">
+      <div class="row"><div>Mode agresif<small>Termasuk pelacak first-party</small></div><span class="switch off"></span></div>
+      <div class="row"><div>Cookie pihak ketiga<small>Diblokir</small></div><span class="switch"></span></div>
+      <div class="row"><div>Fingerprint<small>Diacak</small></div><span class="switch"></span></div>
+      <div class="row"><div>Naikkan ke HTTPS</div><span class="switch"></span></div>
+      <div class="row"><div>Blokir script</div><span class="switch off"></span></div>
+      <div class="row"><div>Blokir embed sosial<small>Diganti placeholder</small></div><span class="switch"></span></div>
+    </div>
+    <div class="foot">Iklan yang menyatu dengan stream video tidak selalu bisa dipisah. Shield memblokir jaringan, overlay, dan promosi yang terdeteksi.</div>
+  </div>
+
+  <!-- ===== HOME ===== -->
+  <div class="home" id="view-home">
+    <svg class="wallpaper" viewBox="0 0 1600 864" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0d1030"/><stop offset=".34" stop-color="#23205c"/>
+          <stop offset=".58" stop-color="#4b2a72"/><stop offset=".76" stop-color="#a03d63"/>
+          <stop offset=".9" stop-color="#e0683c"/><stop offset="1" stop-color="#f59a3c"/>
+        </linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7a3560"/><stop offset=".25" stop-color="#3c2456"/>
+          <stop offset="1" stop-color="#0a0c26"/>
+        </linearGradient>
+        <radialGradient id="moonglow"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".85"/><stop offset=".4" stop-color="#ffc978" stop-opacity=".28"/><stop offset="1" stop-color="#ffc978" stop-opacity="0"/></radialGradient>
+        <linearGradient id="moonring" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffd9a0"/><stop offset=".6" stop-color="#fff3d6"/><stop offset="1" stop-color="#ffffff"/>
+        </linearGradient>
+        <mask id="moonslit"><rect width="1600" height="864" fill="#fff"/><rect x="1338" y="112" width="17" height="64" fill="#000" transform="rotate(45 1346 144)"/></mask>
+      </defs>
+      <rect width="1600" height="640" fill="url(#sky)"/>
+      <g id="stars" fill="#ffffff"></g>
+      <!-- bulan bercelah seperti logo -->
+      <circle cx="1306" cy="196" r="150" fill="url(#moonglow)"/>
+      <g mask="url(#moonslit)" fill="none" stroke="url(#moonring)" stroke-width="27">
+        <circle cx="1306" cy="196" r="60"/>
+      </g>
+      <!-- pulau jauh -->
+      <path d="M0 618 L150 586 L330 604 L520 578 L700 606 L880 590 L1040 612 L1600 600 L1600 648 L0 648 Z" fill="#3a2050" opacity=".85"/>
+      <!-- laut -->
+      <rect y="640" width="1600" height="224" fill="url(#sea)"/>
+      <g id="shimmer" stroke="#ffcf8f" stroke-linecap="round"></g>
+      <!-- pulau siluet kanan + palem -->
+      <path d="M1050 864 L1120 742 Q1230 664 1360 690 Q1500 716 1600 776 L1600 864 Z" fill="#120d2b"/>
+      <g stroke="#0b0820" fill="none" stroke-linecap="round">
+        <path d="M1336 712 Q1328 658 1304 624" stroke-width="8"/>
+        <g stroke-width="5">
+          <path d="M1304 624 Q1266 600 1226 612 Q1258 624 1286 636"/>
+          <path d="M1304 624 Q1284 590 1244 582 Q1274 604 1292 628"/>
+          <path d="M1304 624 Q1306 588 1334 566 Q1322 598 1314 626"/>
+          <path d="M1304 624 Q1336 596 1376 600 Q1344 618 1318 634"/>
+          <path d="M1304 624 Q1344 614 1378 636 Q1342 638 1314 640"/>
+        </g>
+        <path d="M1432 730 Q1428 686 1410 660" stroke-width="7"/>
+        <g stroke-width="4.5">
+          <path d="M1410 660 Q1380 640 1348 648 Q1374 658 1396 668"/>
+          <path d="M1410 660 Q1394 632 1362 626 Q1386 644 1400 664"/>
+          <path d="M1410 660 Q1414 630 1438 614 Q1428 640 1420 662"/>
+          <path d="M1410 660 Q1438 638 1470 642 Q1444 656 1422 668"/>
+        </g>
+      </g>
+      <!-- pulau siluet kiri depan -->
+      <path d="M0 864 L0 788 Q140 736 300 762 Q440 784 560 864 Z" fill="#0d0922"/>
+      <g stroke="#08061a" fill="none" stroke-linecap="round">
+        <path d="M200 778 Q194 730 174 700" stroke-width="7"/>
+        <g stroke-width="4.5">
+          <path d="M174 700 Q140 678 104 688 Q136 700 160 710"/>
+          <path d="M174 700 Q156 668 120 662 Q148 682 164 704"/>
+          <path d="M174 700 Q178 666 204 648 Q194 678 186 702"/>
+          <path d="M174 700 Q204 676 240 682 Q210 696 188 708"/>
+          <path d="M174 700 Q210 694 240 714 Q208 714 186 714"/>
+        </g>
+      </g>
+      <!-- perahu kecil -->
+      <g fill="#0d0922"><path d="M742 700 L806 700 L788 716 L756 716 Z"/><rect x="770" y="662" width="4" height="38"/><path d="M778 664 L778 696 L800 696 Z" fill="#1c1440"/></g>
+    </svg>
+
+
+    <div class="ytpage hidden" id="ytpage">
+      <div class="ytmain">
+        <div class="ytvideo"><div class="play">▶</div></div>
+        <div class="yttitle">Membangun browser ringan dari nol</div>
+        <div class="ytmeta">Ompong · 128 rb x ditonton · 2 hari lalu</div>
+      </div>
+      <div class="ytside">
+        <div class="ytrow"><div class="ytthumb" style="background:linear-gradient(135deg,#3b2a6e,#7a3560)"></div><div><b>Rust untuk pemula</b><span>12:04</span></div></div>
+        <div class="ytrow"><div class="ytthumb" style="background:linear-gradient(135deg,#0e4d4a,#57c94e)"></div><div><b>Tab banyak, RAM kecil</b><span>8:41</span></div></div>
+        <div class="ytrow"><div class="ytthumb" style="background:linear-gradient(135deg,#2456c8,#14c8a8)"></div><div><b>Ekstensi Chrome di mana saja</b><span>15:20</span></div></div>
+        <div class="ytrow"><div class="ytthumb" style="background:linear-gradient(135deg,#a03d63,#f59a3c)"></div><div><b>Privasi tanpa ribet</b><span>6:57</span></div></div>
+      </div>
+    </div>
+    <div class="homeinner" id="homeinner">
+      <div class="clock">19:24</div>
+      <div class="greet">Selamat malam &nbsp;·&nbsp; Rabu, 23 Desember 2026</div>
+      <div class="searchwrap"><div class="search">
+        <svg width="30" height="30"><use href="#logo"/></svg>
+        <span>Cari di web atau ketik alamat</span>
+        <div class="go"><svg class="ic"><use href="#i-search"/></svg></div>
+      </div></div>
+      <div class="shortcuts">
+        <div class="sc"><div class="tile"><div class="inner" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">Y</div></div>YouTube</div>
+        <div class="sc"><div class="tile"><div class="inner" style="background:linear-gradient(135deg,#7c6cf0,#4f46e5)">G</div></div>Google</div>
+        <div class="sc"><div class="tile"><div class="inner" style="background:linear-gradient(135deg,#f0736a,#d63a34)">W</div></div>Wikipedia</div>
+        <div class="sc"><div class="tile"><div class="inner" style="background:rgba(255,255,255,.14);font-size:24px;font-weight:400">+</div></div>Tambah</div>
+      </div>
+    </div>
+    <div class="cornerpill left"><svg class="ic"><use href="#i-moon"/></svg>Tab privat</div>
+    <div class="cornerpill right"><svg class="ic"><use href="#i-palette"/></svg>Wallpaper</div>
+  </div>
+
+  <!-- ===== SETTINGS / EKSTENSI ===== -->
+  <div class="settings hidden" id="view-settings">
+    <aside class="sidebar">
+      <div class="brand"><svg width="38" height="38"><use href="#logo"/></svg>Ompong</div>
+      <nav class="menu">
+        <a href="#"><svg class="ic"><use href="#i-palette"/></svg>Tampilan</a>
+        <a href="#" class="active"><svg class="ic"><use href="#i-puzzle"/></svg>Ekstensi</a>
+        <a href="#"><svg class="ic"><use href="#i-bolt"/></svg>Performa</a>
+        <a href="#"><svg class="ic"><use href="#i-shield"/></svg>Privasi</a>
+        <a href="#"><svg class="ic"><use href="#i-gear"/></svg>Umum</a>
+        <a href="#"><svg class="ic"><use href="#i-keys"/></svg>Pintasan</a>
+        <a href="#"><svg class="ic"><use href="#i-user"/></svg>Akun</a>
+        <a href="#"><svg class="ic"><use href="#i-globe"/></svg>DNS</a>
+        <a href="#"><svg class="ic"><use href="#i-info"/></svg>Tentang</a>
+      </nav>
+      <div class="sidefoot">48 tab · 39 tidur<br>312 MB dari anggaran 900 MB</div>
+    </aside>
+
+    <main class="content">
+      <section class="hero">
+        <div class="ring1"></div>
+        <div class="ring2"><svg class="ic"><use href="#i-puzzle"/></svg></div>
+        <h1>Ekstensi</h1>
+        <p>Pasang langsung dari Chrome Web Store, kelola izin dan RAM-nya</p>
+        <span class="store"><svg class="ic" style="width:17px;height:17px"><use href="#i-search"/></svg>Buka Chrome Web Store</span>
+      </section>
+
+      <section class="card">
+        <div class="cardhead">
+          <span class="chip"><svg class="ic"><use href="#i-puzzle"/></svg></span>Terpasang
+          <span class="total">4 ekstensi · total 51 MB</span>
+        </div>
+        <div class="extgrid">
+          <div class="extcard">
+            <div class="top"><div class="tile" style="background:linear-gradient(135deg,#0ea88f,#0b6e5d)">uB</div>
+              <div><div class="name">uBlock Origin Lite</div><div class="ver">Versi 2026.12.1 · Manifest V3</div></div>
+              <span class="rampill">18 MB</span></div>
+            <p class="perm">Izin: aturan jaringan deklaratif. Tidak membaca isi halaman.</p>
+            <div class="row"><span>Tersemat di toolbar</span><span class="switch"></span></div>
+          </div>
+          <div class="extcard">
+            <div class="top"><div class="tile" style="background:linear-gradient(135deg,#2e7fe8,#1d4fa8)">B</div>
+              <div><div class="name">Bitwarden</div><div class="ver">Versi 2026.11.0 · Manifest V3</div></div>
+              <span class="rampill">24 MB</span></div>
+            <p class="perm">Izin: membaca dan mengubah data di semua situs, penyimpanan.</p>
+            <div class="row"><span>Tersemat di toolbar</span><span class="switch"></span></div>
+          </div>
+          <div class="extcard">
+            <div class="top"><div class="tile" style="background:linear-gradient(135deg,#7c6cf0,#4f46e5)">A</div>
+              <div><div class="name">Google Translate</div><div class="ver">Versi 2.0.17 · Manifest V3</div></div>
+              <span class="rampill">9 MB</span></div>
+            <p class="perm">Izin: tab aktif, menu konteks.</p>
+            <div class="row"><span>Tersemat di toolbar</span><span class="switch"></span></div>
+          </div>
+          <div class="extcard">
+            <div class="top"><div class="tile" style="background:linear-gradient(135deg,#3a3560,#241f42)">D</div>
+              <div><div class="name">Dark Reader</div><div class="ver">Versi 4.9.110 · Manifest V3</div></div>
+              <span class="rampill sleep">Tidur · 0 MB</span></div>
+            <p class="perm">Izin: membaca dan mengubah data di semua situs. Ditidurkan karena boros.</p>
+            <div class="row"><span>Aktif saat dibuka</span><span class="switch off"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card notice">
+        <span class="chip"><svg class="ic"><use href="#i-lock"/></svg></span>
+        <div><b>Izin baru tidak dipasang diam-diam</b>
+        <p>Update ekstensi yang meminta izin tambahan menunggu persetujuanmu. Tanda tangan paket diverifikasi sebelum dipasang.</p></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== MOBILE ===== -->
+  <div class="mhome hidden" id="view-mobile">
+    <svg class="wallpaper" viewBox="0 0 420 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="msky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0d1030"/><stop offset=".36" stop-color="#23205c"/>
+          <stop offset=".6" stop-color="#4b2a72"/><stop offset=".8" stop-color="#a03d63"/>
+          <stop offset=".93" stop-color="#e0683c"/><stop offset="1" stop-color="#f59a3c"/>
+        </linearGradient>
+        <linearGradient id="msea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7a3560"/><stop offset=".3" stop-color="#3c2456"/><stop offset="1" stop-color="#0a0c26"/>
+        </linearGradient>
+        <radialGradient id="mglow"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".85"/><stop offset=".4" stop-color="#ffc978" stop-opacity=".28"/><stop offset="1" stop-color="#ffc978" stop-opacity="0"/></radialGradient>
+        <linearGradient id="mring" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".6" stop-color="#fff3d6"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+        <mask id="mmoonslit"><rect width="420" height="900" fill="#fff"/><rect x="74" y="136" width="9" height="34" fill="#000" transform="rotate(45 78 153)"/></mask>
+      </defs>
+      <rect width="420" height="690" fill="url(#msky)"/>
+      <g id="mstars" fill="#ffffff"></g>
+      <circle cx="56" cy="172" r="62" fill="url(#mglow)"/>
+      <g mask="url(#mmoonslit)" fill="none" stroke="url(#mring)" stroke-width="14"><circle cx="56" cy="172" r="25"/></g>
+      <path d="M0 664 L90 640 L190 656 L300 642 L420 658 L420 700 L0 700 Z" fill="#3a2050" opacity=".85"/>
+      <rect y="690" width="420" height="210" fill="url(#msea)"/>
+      <g id="mshimmer" stroke="#ffcf8f" stroke-linecap="round"></g>
+      <path d="M236 900 L282 806 Q348 758 420 800 L420 900 Z" fill="#120d2b"/>
+      <g stroke="#0b0820" fill="none" stroke-linecap="round">
+        <path d="M356 792 Q350 752 332 726" stroke-width="6"/>
+        <g stroke-width="4">
+          <path d="M332 726 Q304 706 274 714 Q300 724 320 734"/>
+          <path d="M332 726 Q318 698 288 692 Q312 708 324 728"/>
+          <path d="M332 726 Q336 696 358 682 Q348 708 342 728"/>
+          <path d="M332 726 Q360 706 390 712 Q362 722 344 734"/>
+        </g>
+      </g>
+      <path d="M0 900 L0 842 Q80 806 170 828 Q240 844 300 900 Z" fill="#0d0922"/>
+    </svg>
+    <div class="mstatus"><span>19:24</span><span style="display:flex;gap:7px;align-items:center">5G <svg width="25" height="12" viewBox="0 0 25 12"><rect x="1" y="1.5" width="20" height="9" rx="2.5" fill="none" stroke="#fff" stroke-opacity=".7"/><rect x="3" y="3.5" width="13" height="5" rx="1.2" fill="#fff"/><rect x="22.4" y="4" width="2" height="4" rx="1" fill="#fff" fill-opacity=".7"/></svg></span></div>
+    <div class="maddr"><div class="in">
+      <svg width="22" height="22"><use href="#logo"/></svg><span>Cari atau ketik alamat</span>
+      <span style="margin-left:auto" class="mempill" ><svg class="ic" style="width:15px;height:15px"><use href="#i-gauge"/></svg>188 MB</span>
+    </div></div>
+    <div class="mclock"><div class="t">19:24</div><div class="d">Selamat malam · Rabu, 23 Des 2026</div></div>
+    <div class="msearch"><div class="in">
+      <svg width="26" height="26"><use href="#logo"/></svg><span>Cari di web</span>
+      <div class="go"><svg class="ic"><use href="#i-search"/></svg></div>
+    </div></div>
+    <div class="msc">
+      <div class="sc"><div class="tile"><div class="inner" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)">Y</div></div>YouTube</div>
+      <div class="sc"><div class="tile"><div class="inner" style="background:linear-gradient(135deg,#7c6cf0,#4f46e5)">G</div></div>Google</div>
+      <div class="sc"><div class="tile"><div class="inner" style="background:linear-gradient(135deg,#f0736a,#d63a34)">W</div></div>Wikipedia</div>
+      <div class="sc"><div class="tile"><div class="inner" style="background:rgba(255,255,255,.14);font-size:20px;font-weight:400">+</div></div>Tambah</div>
+    </div>
+    <div class="mbottom">
+      <div class="b"><svg class="ic"><use href="#i-back"/></svg></div>
+      <div class="b dim" style="color:#8f89b5"><svg class="ic"><use href="#i-fwd"/></svg></div>
+      <div class="mext">
+        <div class="tile" style="color:#8ff0d8">uB<span class="badge">12</span></div>
+        <div class="tile" style="color:#a9c6ff">B</div>
+      </div>
+      <div class="tabcount">48</div>
+      <div class="b" style="font-size:18px;letter-spacing:2px">···</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const view = q.get('view') || 'home';
+  // bintang + kilau air deterministik
+  function seedRand(seed){ return function(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }; }
+  function stars(id,w,h,n,seed){ const g=document.getElementById(id); if(!g)return; const r=seedRand(seed);
+    for(let i=0;i<n;i++){ const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('cx',(r()*w).toFixed(1)); c.setAttribute('cy',(r()*h).toFixed(1));
+      c.setAttribute('r',(0.6+r()*1.3).toFixed(2)); c.setAttribute('opacity',(0.25+r()*0.75).toFixed(2)); g.appendChild(c);} }
+  function shimmer(id,cx,y0,n,seed){ const g=document.getElementById(id); if(!g)return; const r=seedRand(seed);
+    for(let i=0;i<n;i++){ const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+      const y=y0+i*13+r()*5, len=14+r()*70*(1+i/n), x=cx-len/2+(r()-0.5)*60;
+      l.setAttribute('x1',x.toFixed(1)); l.setAttribute('x2',(x+len).toFixed(1));
+      l.setAttribute('y1',y.toFixed(1)); l.setAttribute('y2',y.toFixed(1));
+      l.setAttribute('stroke-width',(2.4-i*0.08).toFixed(2)); l.setAttribute('opacity',(0.55-i*0.035).toFixed(2)); g.appendChild(l);} }
+  stars('stars',1600,560,260,42); shimmer('shimmer',1180,656,15,7);
+  stars('mstars',420,600,150,99); shimmer('mshimmer',300,706,12,13);
+
+
+  if(view==='shield'){
+    document.getElementById('tabtitle').textContent='YouTube';
+    document.getElementById('addrtext').textContent='youtube.com/watch?v=ompong';
+    document.getElementById('cursor').style.display='none';
+    document.getElementById('shieldpanel').classList.remove('hidden');
+    document.getElementById('ytpage').classList.remove('hidden');
+    document.getElementById('homeinner').classList.add('hidden');
+    document.querySelectorAll('.cornerpill').forEach(e=>e.classList.add('hidden'));
+    document.querySelector('.ext .tile[style]').style.display='none';
+  }
+  if(view==='settings'||view==='light'){
+    document.getElementById('view-home').classList.add('hidden');
+    document.getElementById('view-settings').classList.remove('hidden');
+    document.getElementById('tabtitle').textContent='Pengaturan';
+    document.getElementById('addrtext').textContent='ompong://ekstensi';
+    document.getElementById('cursor').style.display='none';
+    const w=document.getElementById('addrwrap'); w.classList.add('plain-wrap');
+    document.getElementById('addr').classList.add('plain');
+    if(view==='light') document.body.classList.add('light');
+  }
+  if(view==='mobile'){
+    document.body.classList.add('mobile');
+    document.querySelector('.tabstrip').classList.add('hidden');
+    document.querySelector('.toolbar').classList.add('hidden');
+    document.querySelector('.bookmarks').classList.add('hidden');
+    document.getElementById('view-home').classList.add('hidden');
+    document.getElementById('view-mobile').classList.remove('hidden');
+  }
+</script>
+</body>
+</html>
