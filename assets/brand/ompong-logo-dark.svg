@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ompong Browser">
+  <defs>
+    <mask id="celah" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <rect x="338.0" y="77.0" width="34" height="160" fill="#000" transform="rotate(45 355.0 157.0)"/>
+    </mask>
+  </defs>
+  <g mask="url(#celah)" fill="none" stroke-width="72">
+    <circle cx="256" cy="256" r="140" stroke="#F4F1E8"/>
+    <path d="M363.2 166.0 A140 140 0 0 1 391.8 222.1" stroke="#35B79E" stroke-linecap="butt"/>
+  </g>
+</svg>
