@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ompong Browser — Prototype</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --chrome:#171423; --chrome2:#1e1a2e; --panel:#241f38; --panel2:#2b2544;
+    --line:rgba(255,255,255,.09); --text:#f4f2fa; --muted:#a49ec0; --muted2:#7e78a0;
+    --teal:#14c8a8; --green:#7ee06b; --lime:#d8e94e;
+    --grad:linear-gradient(92deg,#2e7fe8,#14c8a8 45%,#7ee06b 78%,#d8e94e);
+  }
+  html,body{height:100%}
+  body{font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;background:var(--chrome);color:var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .window{display:flex;flex-direction:column;height:100vh;position:relative}
+  .hidden{display:none!important}
+
+  /* tab strip */
+  .tabstrip{display:flex;align-items:flex-end;gap:6px;min-height:46px;padding:6px 10px 0;background:var(--chrome)}
+  #tabs{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;scrollbar-width:none}
+  #tabs::-webkit-scrollbar{display:none}
+  .tab{display:flex;align-items:center;gap:8px;height:36px;min-width:150px;max-width:276px;padding:0 8px 0 12px;border-radius:10px 10px 0 0;background:transparent;color:var(--muted);font-size:13.5px;white-space:nowrap;position:relative;text-align:left}
+  .tab:hover{background:rgba(255,255,255,.05)}
+  .tab.active{background:var(--panel2);color:var(--text)}
+  .tab.active::after{content:"";position:absolute;left:30px;right:30px;bottom:0;height:3px;border-radius:3px;background:var(--grad)}
+  .tab .tab-title{overflow:hidden;text-overflow:ellipsis;flex:1}
+  .tab .tab-state{font-size:11px;font-weight:700;color:#8f89b5;background:rgba(255,255,255,.07);padding:2px 7px;border-radius:999px}
+  .tab.private .tab-title::before{content:"◐ ";color:var(--lime)}
+  .tab .tab-close{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--muted);font-size:15px;line-height:1;flex:none}
+  .tab .tab-close:hover{background:rgba(255,255,255,.12);color:#fff}
+  .newtab{width:32px;height:32px;display:grid;place-items:center;font-size:19px;color:#cfcae6;border-radius:8px;flex:none;margin-bottom:2px}
+  .newtab:hover{background:rgba(255,255,255,.08)}
+  .brand{margin-left:auto;display:flex;align-items:center;gap:8px;color:#cfcae6;font-size:13px;font-weight:650;padding:0 6px 8px;white-space:nowrap}
+
+  /* toolbar */
+  .toolbar{display:flex;align-items:center;gap:4px;height:54px;padding:6px 12px;background:var(--chrome)}
+  .navbtn{width:34px;height:34px;display:grid;place-items:center;color:#d8d4ec;border-radius:9px;flex:none}
+  .navbtn:hover{background:rgba(255,255,255,.08)}
+  .navbtn.dim{color:#5d5780}
+  .navbtn.on{color:var(--lime)}
+  .addrwrap{flex:1;margin:0 8px;padding:1.6px;border-radius:999px;background:var(--grad);min-width:120px}
+  .addr{display:flex;align-items:center;gap:10px;height:40px;padding:0 8px 0 18px;border-radius:999px;background:#211c33}
+  .addr svg{color:var(--muted);width:16px;height:16px}
+  #address-bar{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-size:14.5px;font-family:inherit}
+  #address-bar::placeholder{color:var(--muted2)}
+  .addr .star{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--muted);font-size:16px;flex:none}
+  .addr .star:hover{background:rgba(255,255,255,.08);color:var(--lime)}
+  .addr .star.on{color:var(--lime)}
+  .ext{display:flex;gap:6px;align-items:center;margin-right:2px}
+  .ext .tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;position:relative;background:#2b2544;border:1px solid var(--line)}
+  .ext .tile:hover{border-color:rgba(255,255,255,.28)}
+  .ext .tile .badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#14c8a8;color:#06231c;font-size:10px;font-weight:800;display:grid;place-items:center}
+  .ext .tile.shield{color:#7fe8d2;border-color:rgba(20,200,168,.45);background:linear-gradient(150deg,rgba(46,127,232,.28),rgba(20,200,168,.22) 55%,rgba(126,224,107,.18))}
+  .ext .tile.shield svg{width:18px;height:18px}
+  .ext .tile.puzzle{color:#8ff0d8}
+  .mempill{display:flex;align-items:center;gap:8px;height:38px;padding:0 16px 0 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13.5px;color:#e6e2f5;white-space:nowrap}
+  .mempill svg{color:var(--teal);width:17px;height:17px}
+
+  /* bookmark bar */
+  .bookmarks{display:flex;gap:8px;align-items:center;height:36px;padding:0 14px;background:var(--chrome);border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;color:#ddd9ef;overflow-x:auto;scrollbar-width:none}
+  .bookmarks::-webkit-scrollbar{display:none}
+  .bookmark{display:flex;gap:8px;align-items:center;padding:4px 10px;border-radius:8px;white-space:nowrap;color:#ddd9ef}
+  .bookmark:hover{background:rgba(255,255,255,.08)}
+  .bookmark .fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;background:linear-gradient(135deg,#14c8a8,#2e7fe8);font-style:normal}
+  .bookmarks .empty{color:var(--muted2);font-size:12.5px}
+
+  /* viewport */
+  #viewport{flex:1;position:relative;background:#100d1c;min-height:0}
+  #viewport iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+  #viewport iframe.hidden{display:none}
+
+  /* panel shield + popup ekstensi */
+  .shieldpanel,.extpopup{position:absolute;top:104px;width:384px;max-width:calc(100vw - 24px);z-index:20;background:#1e1a30;border:1px solid rgba(255,255,255,.13);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.55);padding:20px 22px 16px}
+  .shieldpanel{right:150px}
+  .extpopup{right:110px;width:340px}
+  .shieldpanel .head,.extpopup .head{display:flex;align-items:center;gap:12px}
+  .shieldpanel .head .chip,.extpopup .head .chip{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(46,127,232,.4),rgba(20,200,168,.4));color:#7fe8d2;flex:none}
+  .shieldpanel .head b,.extpopup .head b{font-size:16.5px}
+  .shieldpanel .site,.extpopup .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .shieldpanel .count{display:flex;align-items:baseline;gap:10px;margin:18px 0 4px}
+  .shieldpanel .count .num{font-size:40px;font-weight:650;line-height:1}
+  .shieldpanel .count .lbl{font-size:13px;color:var(--muted)}
+  .shieldpanel .split{display:flex;gap:8px;margin:12px 0 16px}
+  .shieldpanel .split span{font-size:12.5px;font-weight:650;color:#8ff0d8;background:rgba(20,200,168,.13);padding:6px 12px;border-radius:999px}
+  .shieldpanel .rows{border-top:1px solid var(--line);padding-top:8px}
+  .shieldpanel .row{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px;font-weight:600;color:#e6e2f5}
+  .shieldpanel .row small{display:block;font-size:11.5px;color:var(--muted2);font-weight:500;margin-top:1px}
+  .shieldpanel .foot,.extpopup .foot{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.5;color:#b7b1d4}
+  .switch{margin-left:auto;position:relative;flex:none;cursor:pointer}
+  .switch input{position:absolute;opacity:0;width:46px;height:26px;margin:0;cursor:pointer}
+  .switch .track{display:block;width:46px;height:26px;border-radius:999px;background:#453e63;position:relative;transition:background .15s}
+  .switch .track::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .15s}
+  .switch input:checked + .track{background:linear-gradient(92deg,#14c8a8,#7ee06b)}
+  .switch input:checked + .track::after{left:23px}
+  .extpopup .perms{margin-top:14px;font-size:13px;color:var(--muted);line-height:1.6}
+  .extpopup .perms b{color:#e6e2f5}
+  .primary{margin-top:16px;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;background:var(--grad);color:#0a2018;font-weight:750;font-size:14px}
+  .primary:disabled{opacity:.55;cursor:default}
+  .extpopup .status{margin-top:12px;font-size:13px;color:#8ff0d8;min-height:18px}
+  .extpopup .status.err{color:#ff9d9d}
+  @media (max-width:760px){ .brand,.mempill .memlabel{display:none} .shieldpanel{right:12px} .extpopup{right:12px} }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#2e7fe8"/><stop offset=".45" stop-color="#14c8a8"/>
+      <stop offset=".78" stop-color="#7ee06b"/><stop offset="1" stop-color="#d8e94e"/>
+    </linearGradient>
+    <mask id="slit"><rect width="64" height="64" fill="#fff"/><rect x="44" y="2" width="9" height="26" fill="#000" transform="rotate(45 48 15)"/></mask>
+    <symbol id="logo" viewBox="0 0 64 64"><g mask="url(#slit)" fill="none" stroke="url(#lg)" stroke-width="11"><circle cx="32" cy="32" r="21"/></g></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10 4a2 2 0 1 1 4 0h6v6a2 2 0 1 0 0 4v6h-6a2 2 0 1 1-4 0H4v-6a2 2 0 1 0 0-4V4z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  </defs>
+</svg>
+
+<div class="window" id="win">
+  <div class="tabstrip">
+    <div id="tabs" role="tablist" aria-label="Tab"></div>
+    <button class="newtab" id="new-tab-btn" title="Tab baru" aria-label="Tab baru">+</button>
+    <div class="brand"><svg width="20" height="20"><use href="#logo"/></svg>Ompong</div>
+  </div>
+
+  <div class="toolbar">
+    <button class="navbtn" id="back-btn" title="Kembali" aria-label="Kembali"><svg class="ic"><use href="#i-back"/></svg></button>
+    <button class="navbtn" id="forward-btn" title="Maju" aria-label="Maju"><svg class="ic"><use href="#i-fwd"/></svg></button>
+    <button class="navbtn" id="reload-btn" title="Muat ulang" aria-label="Muat ulang"><svg class="ic"><use href="#i-reload"/></svg></button>
+    <button class="navbtn" id="home-btn" title="Beranda" aria-label="Beranda"><svg class="ic"><use href="#i-home"/></svg></button>
+    <div class="addrwrap"><div class="addr">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="address-bar" class="address-input" type="text" placeholder="Cari di web atau ketik alamat" aria-label="Alamat atau pencarian" autocomplete="off" spellcheck="false">
+      <button class="star" id="bookmark-btn" title="Tambah bookmark" aria-label="Tambah bookmark">☆</button>
+    </div></div>
+    <button class="navbtn" id="private-btn" title="Tab privat" aria-label="Tab privat"><svg class="ic"><use href="#i-moon"/></svg></button>
+    <div class="ext">
+      <button class="tile shield" id="shield-btn" title="Ompong Shield" aria-label="Ompong Shield">
+        <svg class="ic"><use href="#i-shield"/></svg><span class="badge" id="shield-badge">0</span>
+      </button>
+      <button class="tile puzzle" id="extension-btn" title="Ekstensi" aria-label="Ekstensi">
+        <svg class="ic"><use href="#i-puzzle"/></svg><span class="badge hidden" id="extension-badge"></span>
+      </button>
+    </div>
+    <div class="mempill" id="memory-pill" title="Perkiraan memori tab"><svg class="ic"><use href="#i-gauge"/></svg><span id="memory-text">0 MB</span></div>
+  </div>
+
+  <div class="bookmarks" id="bookmark-bar" aria-label="Bookmark"></div>
+
+  <div id="viewport" aria-label="Halaman"></div>
+
+  <section class="shieldpanel hidden" id="shield-panel" aria-label="Panel Ompong Shield">
+    <div class="head">
+      <div class="chip"><svg class="ic" style="width:21px;height:21px"><use href="#i-shield"/></svg></div>
+      <div><b>Ompong Shield</b><div class="site" id="shield-site">—</div></div>
+    </div>
+    <div class="count"><span class="num" id="shield-total">0</span><span class="lbl">diblokir di tab ini</span></div>
+    <div class="split"><span id="shield-ads">Iklan 0</span><span id="shield-trackers">Pelacak 0</span></div>
+    <div class="rows">
+      <div class="row">
+        <div>Aktif di situs ini<small id="shield-toggle-site">—</small></div>
+        <label class="switch"><input type="checkbox" id="shield-toggle" checked aria-label="Shield aktif di situs ini"><span class="track"></span></label>
+      </div>
+    </div>
+    <div class="foot">Iklan yang menyatu dengan stream video tidak selalu bisa dipisah. Shield memblokir jaringan, overlay, dan promosi yang terdeteksi.</div>
+  </section>
+
+  <section class="extpopup hidden" id="extension-popup" aria-label="Popup ekstensi">
+    <div class="head">
+      <div class="chip"><svg class="ic" style="width:21px;height:21px"><use href="#i-puzzle"/></svg></div>
+      <div><b id="extension-name">Ekstensi contoh</b><div class="sub" id="extension-sub">Belum terpasang</div></div>
+    </div>
+    <div class="perms" id="extension-permissions">Pasang ekstensi contoh untuk melihat izinnya.</div>
+    <button class="primary" id="install-extension-btn">Pasang ekstensi contoh</button>
+    <div class="status" id="extension-status"></div>
+    <div class="foot">Manifest divalidasi core Rust (ompong-tools) sebelum dipasang. Izin baru tidak dipasang diam-diam.</div>
+  </section>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
