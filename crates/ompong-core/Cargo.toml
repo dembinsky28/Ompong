@@ -1,0 +1,8 @@
+[package]
+name = "ompong-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Platform-independent core logic for Ompong Browser: tab governor, extension manifest policy, and privacy/network policy. No OS or engine dependencies."
+
+[dependencies]
