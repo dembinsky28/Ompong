@@ -13,41 +13,41 @@
 
 [Mockup beranda](design/mockups/v2.html) · [Panel Shield](design/mockups/v2.html)
 
-**Ompong** adalah browser kecil dan cepat yang sedang dibangun untuk pengguna
-dengan tab sangat banyak dan perangkat terbatas: tab latar ditidurkan lalu
-dikeluarkan dari RAM, iklan dan pelacak diblokir sejak awal, ekstensi Chrome
-Web Store dipasang langsung dengan izin lengkap berbahasa manusia, tanpa akun
-wajib dan tanpa telemetri Ompong.
+**Ompong** adalah browser kecil yang sedang dibangun untuk pengguna
+dengan tab sangat banyak dan perangkat terbatas. Tujuannya: tab latar
+ditidurkan lalu dikeluarkan dari RAM, iklan dan pelacak diblokir sejak
+awal, ekstensi dipasang dengan izin lengkap berbahasa manusia, tanpa akun
+wajib dan tanpa telemetri Ompong. Yang sudah ada hari ini dinyatakan per
+OS di bawah — beberapa tujuan itu belum terbukti.
 
-> **Status: paket uji 0.1.0 Windows/Linux/Android; fondasi macOS/iOS. Belum rilis final.** Rancangan, logo, core Rust
-> lintas platform yang teruji, dan shell prototipe Chromium yang benar-benar
-> jalan sudah ada; buktinya di [docs/bukti-fungsi.md](docs/bukti-fungsi.md)
-> (`./tests/e2e/run.sh`). Belum ada browser native yang bisa dipasang, dan belum ada
-> klaim performa sebelum benchmark di [benchmarks/](benchmarks/README.md)
-> membuktikannya melawan Madify, Edge, Brave, dan Firefox di mesin yang sama.
+> **Status: paket uji 0.1.0 Windows/Linux/Android; macOS/iOS baru
+> fondasi. Belum rilis final.** Core Rust lintas platform teruji, shell
+> Linux di atas mesin Chromium sistem, shell Windows native WebView2, dan
+> aplikasi Android WebView sudah ada sebagai paket uji (status jujur per
+> OS: `dist/README-uji.txt`, bukti: [docs/bukti-fungsi.md](docs/bukti-fungsi.md)).
+> Windows dan Android belum punya bukti runtime di perangkat asli,
+> macOS/iOS belum dikompilasi, dan belum ada klaim performa sebelum
+> benchmark di [benchmarks/](benchmarks/README.md) membuktikannya melawan
+> Madify, Edge, Brave, dan Firefox di mesin yang sama.
 
 ## Engine adapter dan batas platform yang jujur
 
 Satu core Rust bersama, satu engine adapter per OS, dipilih demi dukungan
 ekstensi — bukan satu mesin dipaksakan ke semua OS:
 
-| OS | Engine adapter | Ekstensi yang jujur dijanjikan |
+| OS | Yang ada di 0.1.0 | Ekstensi yang jujur |
 |---|---|---|
-| Windows | WebView2 (Chromium) + shell Rust native | Manifest V3 dari Chrome Web Store, UI toolbar/popup/izin buatan Ompong |
-| Linux | CEF Chrome-style / shell Chromium | Ekstensi Chrome lewat lapisan Chrome; kompatibilitas dibuktikan per ekstensi |
-| macOS | CEF Chrome-style / shell Chromium | Ekstensi Chrome lewat lapisan Chrome; kompatibilitas dibuktikan per ekstensi |
-| Android | Berbasis Chromium atau GeckoView (diputuskan spike) | Target: WebExtensions/ekstensi ala Chrome yang bisa dipasang; WebView sistem saja tidak bisa |
-| iOS | WKWebView (wajib App Store) + konverter Safari Web Extension | Hanya subset hasil konversi; ekstensi Chrome tidak bisa berjalan apa adanya |
+| Windows | Shell Rust native + kode host WebView2 (zip uji; belum ada bukti runtime Windows asli) | Host `AddBrowserExtension` WebView2 + dialog izin tertulis dan teruji unit, belum pernah berhasil dieksekusi di Windows; belum bisa pasang langsung dari Chrome Web Store (.crx manual), ikon/popup/badge toolbar belum ada |
+| Linux | Shell Rust mengendalikan Chromium sistem lewat CDP (mesin tidak dibundel; belum jendela native, bukan CEF) | Subset unpacked MV3/MV2 sendiri saja: content script, popup, badge, `chrome.storage.local`, `runtime.sendMessage`, `tabs.query`. Belum service worker, belum Chrome Web Store, belum isolated world |
+| macOS | Fondasi Swift WKWebView + zip placeholder berlabel; belum dikompilasi (wajib Mac) | Baru kode subset content-script, belum terkompilasi; bukan CEF, bukan ekstensi Chrome |
+| Android | Aplikasi Java + WebView sistem (APK debug-signed; belum bukti runtime perangkat) | Ekstensi Chrome/Web Store tidak bisa jalan di WebView sistem; hanya Shield bawaan + userscript |
+| iOS | Fondasi SwiftUI/WKWebView; tidak ada artefak, belum dikompilasi | Baru kode subset Safari Web Extension; ekstensi Chrome tidak bisa berjalan apa adanya |
 
-Tukar tambahnya dinyatakan terang-terangan: CEF/Chromium di Linux dan macOS
-memakan disk jauh lebih besar (ratusan MB terpasang) dan RAM lebih besar
-daripada webview sistem, dan Ompong wajib merilis update keamanan mesinnya
-sendiri. Itu harga ekstensi Chrome sungguhan di OS tersebut; tab governor
-dan shell native menjaga RAM, tetapi "super ringan" di OS itu adalah target
-benchmark, bukan janji. Gerbang spike (ukuran terpasang, RAM idle/10 tab,
-ekstensi nyata, kecepatan update) menentukan adapter mana yang dirilis.
-Tidak ada OS yang diklaim "100% ekstensi jalan" sebelum matriks
-kompatibilitas membuktikannya.
+Tukar tambahnya dinyatakan terang-terangan: belum ada build CEF dan belum
+ada pasang langsung dari Chrome Web Store di OS mana pun hari ini.
+"Super ringan" adalah target benchmark, bukan janji, dan tidak ada OS
+yang diklaim "100% ekstensi jalan" sebelum matriks kompatibilitas di
+perangkat asli membuktikannya.
 
 ## Kenapa ringan
 
