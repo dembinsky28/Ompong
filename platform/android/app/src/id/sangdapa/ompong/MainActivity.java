@@ -72,6 +72,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Ompong Browser Android 0.1.0 — shell WebView sistem, UI gelap mengikuti
@@ -101,6 +102,23 @@ public class MainActivity extends Activity {
     }
 
     final List<Tab> tabs = new ArrayList<>();
+    // Host yang disentuh tab privat (frame utama + subresource). WebView
+    // hanya punya SATU CookieManager global per aplikasi (tanpa profil
+    // terpisah di API platform; multi-profile butuh AndroidX WebKit), jadi
+    // isolasi penuh tidak mungkin di jalur ini. Mitigasi: cookie pihak
+    // ketiga mati di tab privat, dan saat tab privat TERAKHIR ditutup,
+    // cookie sesi dibersihkan + cookie host privat di bawah dihapus.
+    // Batas jujur: selama privat terbuka cookie berbagi dengan tab biasa;
+    // penghapusan bisa ikut mengeluarkan akun situs sama di tab biasa;
+    // cookie persistent dengan path/domain tak terbaca mungkin tersisa.
+    final Set<String> privateHosts = ConcurrentHashMap.newKeySet();
+    // Origin (skema://host[:port]) yang disentuh tab privat, untuk
+    // pembersihan WebStorage (localStorage/IndexedDB/dll) saat tab
+    // privat terakhir ditutup. WebStorage juga global per aplikasi:
+    // selama privat terbuka DOM storage berbagi dengan tab biasa, dan
+    // deleteOrigin ikut menghapus data origin yang sama milik tab
+    // biasa (konsekuensi yang sama seperti cookie, lihat README).
+    final Set<String> privateOrigins = ConcurrentHashMap.newKeySet();
     Tab active;
     Shield shield;
     SharedPreferences prefs;
@@ -522,14 +540,17 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         s.setSupportZoom(true);
         s.setMediaPlaybackRequiresUserGesture(true);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        // Halaman HTTPS tidak boleh memuat subresource HTTP (audit A-1).
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setSafeBrowsingEnabled(true);
         s.setSupportMultipleWindows(false);
         if (tab.desktop) s.setUserAgentString(DESKTOP_UA);
         else s.setUserAgentString(null);
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
-        cm.setAcceptThirdPartyCookies(tab.wv, !prefs.getBoolean("blockThirdPartyCookies", true));
+        // Tab privat: cookie pihak ketiga selalu mati, apa pun preferensi.
+        cm.setAcceptThirdPartyCookies(tab.wv,
+                !tab.priv && !prefs.getBoolean("blockThirdPartyCookies", true));
         if (tab.priv) {
             tab.wv.clearHistory();
             tab.wv.clearCache(true);
@@ -546,6 +567,8 @@ public class MainActivity extends Activity {
     }
 
     void closeTab(Tab tab) {
+        boolean lastPrivate = tab.priv
+                && tabs.stream().noneMatch(t -> t != tab && t.priv);
         tabs.remove(tab);
         content.removeView(tab.wv);
         if (tab.priv) {
@@ -554,13 +577,97 @@ public class MainActivity extends Activity {
             tab.wv.clearFormData();
         }
         tab.wv.destroy();
+        if (lastPrivate) clearPrivateData();
         if (tabs.isEmpty()) switchTab(newTab(false, false));
         else if (active == tab) switchTab(tabs.get(tabs.size() - 1));
         else updateChrome();
     }
 
+    void notePrivateHost(Tab tab, String url) {
+        if (!tab.priv) return;
+        if (privateHosts.size() < 500) {
+            String host = Shield.hostOf(url);
+            if (host != null && !host.isEmpty()) privateHosts.add(host);
+        }
+        if (privateOrigins.size() < 500) {
+            String origin = Urls.originOf(url);
+            if (origin != null) privateOrigins.add(origin);
+        }
+    }
+
+    /**
+     * Hapus DOM storage (localStorage, IndexedDB, WebSQL, cache API
+     * per origin) untuk origin yang disentuh tab privat, lewat
+     * WebStorage.deleteOrigin. Kunci origin dari getOrigins dicocokkan
+     * ternormalisasi (Urls.originOf) lalu dihapus dengan kunci aslinya,
+     * karena format persis kunci adalah milik WebView. Konsekuensi:
+     * data origin yang sama di tab biasa ikut terhapus — tidak ada
+     * pemisahan per tab di WebView. Origin yang tidak pernah tercatat
+     * (mis. dibuat service worker tanpa permintaan terintersep, atau
+     * melebihi batas 500) bisa tersisa; force-stop melewatkan ini.
+     */
+    void clearPrivateStorage() {
+        if (privateOrigins.isEmpty()) return;
+        final Set<String> targets = new HashSet<>(privateOrigins);
+        privateOrigins.clear();
+        WebStorage storage = WebStorage.getInstance();
+        for (String origin : targets) storage.deleteOrigin(origin);
+        storage.getOrigins(origins -> {
+            if (origins == null) return;
+            for (Object key : origins.keySet()) {
+                String origin = String.valueOf(key);
+                if (targets.contains(origin) || targets.contains(Urls.originOf(origin))) {
+                    storage.deleteOrigin(origin);
+                }
+            }
+        });
+    }
+
+    /**
+     * Keluar dari sesi privat terakhir: hapus cookie sesi global dan
+     * kedaluwarsakan cookie yang terbaca untuk host yang disentuh privat.
+     * Nama cookie dibaca dari getCookie (nilai tidak dipakai/disimpan);
+     * penghapusan memakai Path=/ untuk host dan domain induknya, jadi
+     * cookie ber-path lain bisa tersisa — batas WebView, lihat privateHosts.
+     */
+    void clearPrivateData() {
+        clearPrivateStorage();
+        CookieManager cm = CookieManager.getInstance();
+        for (String host : privateHosts) {
+            Set<String> names = new HashSet<>();
+            for (String scheme : new String[]{"https", "http"}) {
+                String header = cm.getCookie(scheme + "://" + host + "/");
+                if (header == null) continue;
+                for (String pair : header.split(";")) {
+                    int eq = pair.indexOf('=');
+                    if (eq > 0) names.add(pair.substring(0, eq).trim());
+                }
+            }
+            // Host sendiri + induk (a.b.example -> b.example, example)
+            List<String> domains = new ArrayList<>();
+            for (String d = host; d.contains("."); d = d.substring(d.indexOf('.') + 1)) {
+                domains.add(d);
+                if (d.indexOf('.') == d.lastIndexOf('.')) break;
+            }
+            if (domains.isEmpty()) domains.add(host);
+            for (String name : names) {
+                for (String d : domains) {
+                    String expire = name + "=; Max-Age=0; Path=/; Domain=" + d;
+                    cm.setCookie("https://" + host + "/", expire);
+                    cm.setCookie("http://" + host + "/", expire);
+                }
+                cm.setCookie("https://" + host + "/", name + "=; Max-Age=0; Path=/");
+            }
+        }
+        privateHosts.clear();
+        cm.removeSessionCookies(ok -> cm.flush());
+        cm.flush();
+    }
+
     void navigate(Tab tab, String url) {
         if (url == null) return;
+        url = Urls.upgradeHttp(url); // cleartext mati; HTTP lokal tetap
+        notePrivateHost(tab, url);
         tab.url = url;
         tab.blocked = 0;
         tab.recentBlocked.clear();
@@ -611,8 +718,9 @@ public class MainActivity extends Activity {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            if (!shieldEnabled() || shield == null) return null;
             String url = request.getUrl().toString();
+            notePrivateHost(tab, url);
+            if (!shieldEnabled() || shield == null) return null;
             String referer = request.getRequestHeaders() == null
                     ? null : request.getRequestHeaders().get("Referer");
             String pageUrl = referer != null ? referer : tab.url;
@@ -640,7 +748,12 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             String url = request.getUrl().toString();
             String lower = url.toLowerCase(Locale.ROOT);
-            if (lower.startsWith("http://") || lower.startsWith("https://")
+            if (lower.startsWith("http://")) {
+                String upgraded = Urls.upgradeHttp(url);
+                if (!upgraded.equals(url)) { view.loadUrl(upgraded); return true; }
+                return false; // host lokal: diizinkan network security config
+            }
+            if (lower.startsWith("https://")
                     || lower.startsWith("about:") || lower.startsWith("data:")) return false;
             // Skema aplikasi lain (intent:, tel:, mailto:, market:, whatsapp:) -> sistem
             try {
@@ -657,6 +770,7 @@ public class MainActivity extends Activity {
 
         @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
             tab.url = url;
+            notePrivateHost(tab, url);
             tab.blocked = 0;
             tab.recentBlocked.clear();
             if (tab == active) {
@@ -696,13 +810,27 @@ public class MainActivity extends Activity {
 
         @Override
         public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+            // Tolak bawaan (audit A-1): tidak ada opsi "tetap lanjut".
+            // Dialog di bawah hanya memberi tahu; handler sudah dibatalkan
+            // sebelum dialog tampil, apa pun yang ditekan pengguna.
+            handler.cancel();
+            String reason;
+            switch (error.getPrimaryError()) {
+                case SslError.SSL_EXPIRED: reason = "sertifikat kedaluwarsa"; break;
+                case SslError.SSL_IDMISMATCH: reason = "nama host tidak cocok dengan sertifikat"; break;
+                case SslError.SSL_NOTYETVALID: reason = "sertifikat belum berlaku"; break;
+                case SslError.SSL_UNTRUSTED: reason = "penerbit sertifikat tidak tepercaya"; break;
+                case SslError.SSL_DATE_INVALID: reason = "tanggal sertifikat tidak valid"; break;
+                case SslError.SSL_INVALID: reason = "sertifikat tidak valid"; break;
+                default: reason = "galat SSL " + error.getPrimaryError(); break;
+            }
             new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Sertifikat situs bermasalah")
+                    .setTitle("Koneksi diblokir: sertifikat bermasalah")
                     .setMessage("Koneksi ke " + Urls.displayHost(error.getUrl())
-                            + " tidak dapat diverifikasi. Melanjutkan berisiko. Lanjutkan?")
-                    .setPositiveButton("Tetap lanjut", (d, w) -> handler.proceed())
-                    .setNegativeButton("Batal", (d, w) -> handler.cancel())
-                    .setOnCancelListener(d -> handler.cancel())
+                            + " dibatalkan karena " + reason + ". Ompong tidak "
+                            + "menyediakan opsi melanjutkan koneksi yang tidak "
+                            + "terverifikasi.")
+                    .setPositiveButton("Mengerti", null)
                     .show();
         }
     }
@@ -1372,6 +1500,9 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        // Bila proses dimatikan paksa (force-stop/crash) pembersihan ini
+        // tidak jalan — batas yang dinyatakan di README uji.
+        if (tabs.stream().anyMatch(t -> t.priv)) clearPrivateData();
         for (Tab t : tabs) {
             content.removeView(t.wv);
             t.wv.destroy();
