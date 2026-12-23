@@ -58,17 +58,43 @@ impl Cdp {
             .arg("--disable-background-networking")
             .arg("--window-size=1280,800")
             .arg(format!("--user-data-dir={}", spec.user_data_dir))
-            .arg("about:blank")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         if spec.no_sandbox {
             cmd.arg("--no-sandbox");
         }
+        // Proxy opsional dari $OMPONG_PROXY (mis. 127.0.0.1:3128 atau
+        // http://proxy.kantor:8080). Kredensial TIDAK diterima di sini agar
+        // tidak bocor lewat cmdline mesin; proxy terautentikasi ditangani
+        // forwarder lokal di depan Ompong.
+        if let Ok(proxy) = std::env::var("OMPONG_PROXY") {
+            let proxy = proxy.trim();
+            if !proxy.is_empty() {
+                if !valid_proxy(proxy) {
+                    return Err(
+                        "OMPONG_PROXY tidak valid (pakai host:port atau skema://host:port, tanpa kredensial)"
+                            .to_string(),
+                    );
+                }
+                cmd.arg(format!("--proxy-server={proxy}"));
+                if let Ok(no_proxy) =
+                    std::env::var("NO_PROXY").or_else(|_| std::env::var("no_proxy"))
+                {
+                    let bypass = no_proxy.replace(',', ";");
+                    if !bypass.trim().is_empty() {
+                        cmd.arg(format!("--proxy-bypass-list={bypass}"));
+                    }
+                }
+            }
+        }
         if spec.headless {
             // chrome-headless-shell sudah headless; chromium biasa butuh flag.
             cmd.arg("--headless=new");
         }
+        // URL awal terakhir: switch sesudah argumen posisional bisa diabaikan
+        // mesin (terbukti pada --proxy-server).
+        cmd.arg("about:blank");
         let _ = &spec.download_dir;
         unsafe {
             cmd.pre_exec(move || {
@@ -392,4 +418,42 @@ pub fn tree_rss_kb(root: u32) -> u64 {
         }
     }
     total
+}
+
+/// Validasi nilai OMPONG_PROXY: [skema://]host:port, tanpa kredensial/spasi.
+fn valid_proxy(value: &str) -> bool {
+    if value.chars().any(char::is_whitespace) || value.contains('@') {
+        return false;
+    }
+    let host_port = match value.split_once("://") {
+        Some((scheme, rest)) => {
+            if !matches!(scheme, "http" | "https" | "socks5" | "socks4") {
+                return false;
+            }
+            rest
+        }
+        None => value,
+    };
+    let Some((host, port)) = host_port.rsplit_once(':') else {
+        return false;
+    };
+    !host.is_empty() && !host.contains('/') && port.parse::<u16>().map(|p| p > 0).unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::valid_proxy;
+
+    #[test]
+    fn proxy_valid_tanpa_kredensial() {
+        assert!(valid_proxy("127.0.0.1:3128"));
+        assert!(valid_proxy("http://proxy.kantor:8080"));
+        assert!(valid_proxy("socks5://127.0.0.1:1080"));
+        assert!(!valid_proxy("http://user:rahasia@proxy:8080"));
+        assert!(!valid_proxy("proxy-tanpa-port"));
+        assert!(!valid_proxy("127.0.0.1:0"));
+        assert!(!valid_proxy("127.0.0.1:99999"));
+        assert!(!valid_proxy("ftp://127.0.0.1:21"));
+        assert!(!valid_proxy("127.0.0.1:3128 --no-sandbox"));
+    }
 }
