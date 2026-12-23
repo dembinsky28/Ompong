@@ -1,0 +1,580 @@
+{
+  "generatedAt": "2026-12-23T08:14:48.931Z",
+  "method": "Chromium headless (mesin sama dengan Ompong Linux), tanpa login, profil segar, Fetch CDP mencegat semua permintaan selama 20000 ms setelah navigasi sambil scroll bertahap ke bawah halaman; keputusan blokir dari Rust core ompong-tools shield-check mode standard dengan assets/filters/ompong-default.txt; permintaan yang diblokir digagalkan BlockedByClient.",
+  "limits": [
+    "Hanya permintaan jaringan yang terpisah sebagai request sendiri yang bisa diblokir cara ini. Iklan first-party/SSAI yang menyatu dengan stream audio/video (mis. iklan sisipan YouTube/Spotify yang disajikan dari domain layanan yang sama) tidak terpisah dan tidak dibuktikan hilang oleh uji ini.",
+    "Tanpa login dan tanpa memutar video/lagu: iklan pre-roll/mid-roll saat pemutaran tidak teruji.",
+    "Hasil bergantung halaman yang disajikan saat itu (wilayah IP proxy, A/B test, consent wall, rotasi iklan). Angka bukan janji untuk kunjungan lain.",
+    "Cosmetic/scriptlet Shield tidak diuji di sini; hanya aturan jaringan.",
+    "Permintaan yang muncul setelah jendela settle tidak terhitung."
+  ],
+  "sites": [
+    {
+      "url": "https://www.youtube.com/",
+      "pageHost": "www.youtube.com",
+      "total": 140,
+      "blocked": [
+        {
+          "url": "https://googleads.g.doubleclick.net/pagead/id",
+          "host": "googleads.g.doubleclick.net",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||doubleclick.net^"
+        },
+        {
+          "url": "https://static.doubleclick.net/instream/ad_status.js",
+          "host": "static.doubleclick.net",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||doubleclick.net^"
+        }
+      ],
+      "allowedByHost": {
+        "www.youtube.com": 27,
+        "fonts.googleapis.com": 3,
+        "i.ytimg.com": 1,
+        "accounts.google.com": 1,
+        "fonts.gstatic.com": 86,
+        "www.google.com": 2,
+        "rr5---sn-ntqe6n76.googlevideo.com": 6,
+        "youtube.com": 1,
+        "www.gstatic.com": 11
+      },
+      "errors": [],
+      "title": "YouTube",
+      "finalUrl": "https://www.youtube.com/",
+      "settleMs": 20000,
+      "durationMs": 33407,
+      "blockedCount": 2,
+      "allowedCount": 138,
+      "blockedByCategory": {
+        "ads": 2
+      },
+      "blockedByHost": {
+        "googleads.g.doubleclick.net": 1,
+        "static.doubleclick.net": 1
+      }
+    },
+    {
+      "url": "https://open.spotify.com/",
+      "pageHost": "open.spotify.com",
+      "total": 115,
+      "blocked": [
+        {
+          "url": "https://o22381.ingest.sentry.io/api/114855/envelope/?sentry_version=7&sentry_key=de32132fc06e4b28965ecf25332c3a25&sentry_client=sentry.javascript.react%2F10.70.0",
+          "host": "o22381.ingest.sentry.io",
+          "resourceType": "xhr",
+          "category": "trackers",
+          "rule": "||sentry.io^$third-party"
+        }
+      ],
+      "allowedByHost": {
+        "open.spotify.com": 2,
+        "encore.scdn.co": 6,
+        "open.spotifycdn.com": 80,
+        "www.google.com": 3,
+        "www.gstatic.com": 5,
+        "apresolve.spotify.com": 3,
+        "guc3-spclient.spotify.com": 8,
+        "clienttoken.spotify.com": 2,
+        "cdn.cookielaw.org": 1,
+        "www.spotify.com": 1,
+        "spclient.wg.spotify.com": 1,
+        "api-partner.spotify.com": 2
+      },
+      "errors": [],
+      "title": "Spotify - Web Player: Listen to Music, Podcasts, and Audiobooks Online",
+      "finalUrl": "https://open.spotify.com/",
+      "settleMs": 20000,
+      "durationMs": 31435,
+      "blockedCount": 1,
+      "allowedCount": 114,
+      "blockedByCategory": {
+        "trackers": 1
+      },
+      "blockedByHost": {
+        "o22381.ingest.sentry.io": 1
+      }
+    },
+    {
+      "url": "https://www.kompas.com/",
+      "pageHost": "www.kompas.com",
+      "total": 320,
+      "blocked": [
+        {
+          "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+          "host": "securepubads.g.doubleclick.net",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||doubleclick.net^"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-PT7PC4",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://kompasindonesia.api.useinsider.com/ins.js?id=10006673",
+          "host": "kompasindonesia.api.useinsider.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||api.useinsider.com^"
+        },
+        {
+          "url": "https://connect.facebook.net/en_US/fbevents.js",
+          "host": "connect.facebook.net",
+          "resourceType": "script",
+          "category": "social",
+          "rule": "||connect.facebook.net^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=434086&zone_id=2484332&size_id=2&alt_size_ids=55%2C57&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-EIftKYAWdx&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=3e0d3b32-7d77-49c1-b173-69c54df81451&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=u56ac49be-5f87-42b8-acfe-6dc85f9b2c60&p_gpid=1000008-EIftKYAWdx&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.7546423451166996",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=434086&zone_id=2484334&size_id=15&alt_size_ids=10&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-eLIsfXaJKT&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=a6799e7b-c024-4c7e-a3c6-67204dc353e0&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=u979bfb1f-7cd3-4a76-9fb6-b4264141db28&p_gpid=1000008-eLIsfXaJKT&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.6979356776770258",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=564588&zone_id=3570184&size_id=15&alt_size_ids=10&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-eLIsfXaJKT&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=48e83813-de5d-4666-8d97-a013d7708398&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=u979bfb1f-7cd3-4a76-9fb6-b4264141db28&p_gpid=1000008-eLIsfXaJKT&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.7567380794976749",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=434086&zone_id=2484336&size_id=15&alt_size_ids=10&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-xcBkzfm9sk&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=c7145a15-52e7-4804-b6d6-0011d4ad96e4&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=u63d5b635-2fa2-496b-9ce7-d7bebcb14f95&p_gpid=1000008-xcBkzfm9sk&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.7969125197917636",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=564588&zone_id=3570184&size_id=15&alt_size_ids=10&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-xcBkzfm9sk&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=ecda402a-c4c6-46cb-bceb-36dc478f573a&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=u63d5b635-2fa2-496b-9ce7-d7bebcb14f95&p_gpid=1000008-xcBkzfm9sk&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.8701672477847606",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=434086&zone_id=2484338&size_id=15&alt_size_ids=10&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-O3cqWflq2S&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=eda6d8fc-c7ac-4693-a3b7-6b820d4df952&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=uad4da5d0-89cd-4284-a8c2-d0cc15c683e6&p_gpid=1000008-O3cqWflq2S&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.34428640351252626",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=564588&zone_id=3570184&size_id=15&alt_size_ids=10&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-O3cqWflq2S&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=93e72662-ae6e-4bf6-b404-970846294f63&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=uad4da5d0-89cd-4284-a8c2-d0cc15c683e6&p_gpid=1000008-O3cqWflq2S&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.5370387980127589",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=434086&zone_id=2484340&size_id=15&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-olHKAR4nCE&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=f5321b91-fbc7-4507-8c50-391556f7fcc8&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=ubaee70d4-7710-4372-849c-71a3aebf8c14&p_gpid=1000008-olHKAR4nCE&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.3228164684874315",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=564588&zone_id=3570184&size_id=15&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-olHKAR4nCE&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=c1443085-1bf6-4e3b-a54b-73b1ad94c001&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=ubaee70d4-7710-4372-849c-71a3aebf8c14&p_gpid=1000008-olHKAR4nCE&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.8686201163848001",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=478002&zone_id=2838616&size_id=2&alt_size_ids=1%2C55&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-9gpvwZPpkd&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=a0dde6b2-1972-4d5b-9967-5844ebf9cbff&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=u2bd3af87-c52d-4a54-87f1-68cf55f0bb72&p_gpid=1000008-9gpvwZPpkd&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.4798542226378141",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=434086&zone_id=2484342&size_id=9&alt_size_ids=8&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000008-gPQXfLjNet&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=668c9eae-5604-4c73-b7b9-dd35b4e4fe89&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=u6d887d60-332a-41ba-8e36-c9a09d1652ca&p_gpid=1000008-gPQXfLjNet&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.26460512924752877",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=573476&zone_id=3632136&size_id=15&alt_size_ids=221&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tg_i.pbadslot=1000004-mwHFpzSH2H&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=24eb9f13-93d9-4603-9a58-c2c7e206a9ee&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=ucf191918-5f4c-4e65-8e39-39ecae769096&p_gpid=1000004-mwHFpzSH2H&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.8119420409612924",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://fastlane.rubiconproject.com/a/api/fastlane.json?account_id=11834&site_id=573476&zone_id=3632138&size_id=15&alt_size_ids=16%2C67&rf=https%3A%2F%2Fwww.kompas.com%2F&kw=Berita%20Terkini%2CBerita%20Hari%20Ini%2CBerita%20Harian%2CBerita%20Terbaru%2CBerita%20Akurat%2CBerita%20Terpercaya%2CBerita%20indonesia%2CBerita%20Terpopuler%2CBerita%2CInfo%20Terkini%2CJernih%20Melihat%20Dunia%2CKompas&tg_i.domain=kompas.com&tg_i.page=https%3A%2F%2Fwww.kompas.com%2F&tg_i.documentLang=en&tk_flint=pbjs_lite_v11.31.0&x_source.tid=u69c79dd8-6f50-4807-91d2-9ae722a9f82e&l_pb_bid_id=d91999e3-11ed-4ff5-b193-acd6925540bc&p_screen_res=1400x900&rp_secure=1&x_imp.ext.tid=u17fea353-abbb-40e1-8447-e1b2edc5831f&m_ch_ua=%22Chromium%22%7Cv%3D%22160%22%2C%22HeadlessChrome%22%7Cv%3D%22160%22%2C%22Not)A%3BBrand%22%7Cv%3D%2299%22&m_ch_mobile=%3F0&m_ch_platform=Linux&slots=1&rand=0.8412259840639028",
+          "host": "fastlane.rubiconproject.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://htlb.casalemedia.com/openrtb/pbjs?s=685838",
+          "host": "htlb.casalemedia.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||casalemedia.com^"
+        },
+        {
+          "url": "https://a.teads.tv/hb/bid-request",
+          "host": "a.teads.tv",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||teads.tv^"
+        },
+        {
+          "url": "https://rtb.openx.net/openrtbb/prebidjs",
+          "host": "rtb.openx.net",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||openx.net^"
+        },
+        {
+          "url": "https://pagead2.googlesyndication.com/pagead/ping?e=1",
+          "host": "pagead2.googlesyndication.com",
+          "resourceType": "xhr",
+          "category": "ads",
+          "rule": "||googlesyndication.com^"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-P762LC7P",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://js-sec.indexww.com/um/ixmatch.html",
+          "host": "js-sec.indexww.com",
+          "resourceType": "document",
+          "category": "ads",
+          "rule": "||indexww.com^"
+        },
+        {
+          "url": "https://u.openx.net/w/1.0/pd?ph=2d1251ae-7f3a-47cf-bd2a-2f288854a0ba",
+          "host": "u.openx.net",
+          "resourceType": "document",
+          "category": "ads",
+          "rule": "||openx.net^"
+        },
+        {
+          "url": "https://eus.rubiconproject.com/usync.html",
+          "host": "eus.rubiconproject.com",
+          "resourceType": "document",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+          "host": "securepubads.g.doubleclick.net",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||doubleclick.net^"
+        },
+        {
+          "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+          "host": "securepubads.g.doubleclick.net",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||doubleclick.net^"
+        },
+        {
+          "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+          "host": "securepubads.g.doubleclick.net",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||doubleclick.net^"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-PT7PC4",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-PT7PC4",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+          "host": "securepubads.g.doubleclick.net",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||doubleclick.net^"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-PT7PC4",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-PT7PC4",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://pagead2.googlesyndication.com/pagead/js/rum.js?fcd=true",
+          "host": "pagead2.googlesyndication.com",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||googlesyndication.com^"
+        }
+      ],
+      "allowedByHost": {
+        "www.kompas.com": 2,
+        "asset.kompas.com": 127,
+        "fonts.googleapis.com": 8,
+        "sdk.mrf.io": 2,
+        "events.newsroom.bi": 2,
+        "scripts.jixie.media": 2,
+        "fundingchoicesmessages.google.com": 13,
+        "boot.pbstck.com": 1,
+        "adsimg.kompas.com": 1,
+        "cdn.oval.id": 1,
+        "video.kgnow.com": 9,
+        "assetd.kompas.id": 1,
+        "assets-studiohub.kompas.com": 11,
+        "assets.kompasiana.com": 1,
+        "fonts.gstatic.com": 4,
+        "icu.newsroom.bi": 5,
+        "widget.kompas.com": 1,
+        "recommendation.kgdata.dev": 6,
+        "cdn.jsdelivr.net": 2,
+        "prebid-server.pbstck.com": 2,
+        "exchange.pstudio.tadex.id": 11,
+        "hb.jixie.io": 1,
+        "krk2.kargo.com": 9,
+        "aladdin.genieesspv.jp": 10,
+        "web.hb.ad.cpe.dotomi.com": 1,
+        "cdn.pbstck.com": 1,
+        "video.kompas.com": 4,
+        "apiscomment.kompas.com": 1,
+        "cdnjs.cloudflare.com": 2,
+        "assets.kompas.com": 7,
+        "apis.kompas.com": 2,
+        "accounts.google.com": 1,
+        "code.jquery.com": 1,
+        "prebid.adbro.me": 1,
+        "tracker.oval.id": 5,
+        "asset.kgnow.com": 5,
+        "api.kompas.com": 2,
+        "traid.jixie.io": 4,
+        "data.oval.id": 1,
+        "aiml.oval.id": 2,
+        "apiv.kompas.com": 1,
+        "intake.pbstck.com": 1,
+        "down-id.img.susercontent.com": 5,
+        "assets.lapangbola.com": 4,
+        "content.jixie.io": 1,
+        "ajax.googleapis.com": 1,
+        "prebid.jixie.io": 1
+      },
+      "errors": [],
+      "title": "Berita Terkini Hari Ini, Kabar Akurat Terpercaya - Kompas.com",
+      "finalUrl": "https://www.kompas.com/",
+      "settleMs": 20000,
+      "durationMs": 32266,
+      "blockedCount": 34,
+      "allowedCount": 286,
+      "blockedByCategory": {
+        "ads": 26,
+        "trackers": 7,
+        "social": 1
+      },
+      "blockedByHost": {
+        "securepubads.g.doubleclick.net": 5,
+        "www.googletagmanager.com": 6,
+        "kompasindonesia.api.useinsider.com": 1,
+        "connect.facebook.net": 1,
+        "fastlane.rubiconproject.com": 13,
+        "htlb.casalemedia.com": 1,
+        "a.teads.tv": 1,
+        "rtb.openx.net": 1,
+        "pagead2.googlesyndication.com": 2,
+        "js-sec.indexww.com": 1,
+        "u.openx.net": 1,
+        "eus.rubiconproject.com": 1
+      }
+    },
+    {
+      "url": "https://www.detik.com/",
+      "pageHost": "www.detik.com",
+      "total": 223,
+      "blocked": [
+        {
+          "url": "https://micro.rubiconproject.com/prebid/dynamic/11530.js",
+          "host": "micro.rubiconproject.com",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||rubiconproject.com^"
+        },
+        {
+          "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+          "host": "securepubads.g.doubleclick.net",
+          "resourceType": "script",
+          "category": "ads",
+          "rule": "||doubleclick.net^"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-WG2CB3N",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        },
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-NG6BTJ",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        }
+      ],
+      "allowedByHost": {
+        "www.detik.com": 2,
+        "iat.detiknetwork.com": 1,
+        "awscdn.detik.net.id": 70,
+        "awscdnstatic.detik.net.id": 5,
+        "awsimages.detik.net.id": 46,
+        "fonts.googleapis.com": 6,
+        "applets.ebxcdn.com": 2,
+        "cdnv.detik.com": 3,
+        "cdn.detik.net.id": 40,
+        "fonts.gstatic.com": 7,
+        "apicomment.detik.com": 2,
+        "akcdn.detik.net.id": 2,
+        "www.gstatic.com": 2,
+        "20.detik.com": 4,
+        "newrevive.detik.com": 1,
+        "newpolong.detik.com": 15,
+        "explore-api.detik.com": 3,
+        "connect.detik.com": 2
+      },
+      "errors": [],
+      "title": "detikcom - Informasi Berita Terkini dan Terbaru Hari Ini",
+      "finalUrl": "https://www.detik.com/",
+      "settleMs": 20000,
+      "durationMs": 28814,
+      "blockedCount": 12,
+      "allowedCount": 211,
+      "blockedByCategory": {
+        "ads": 2,
+        "trackers": 10
+      },
+      "blockedByHost": {
+        "micro.rubiconproject.com": 1,
+        "securepubads.g.doubleclick.net": 1,
+        "www.googletagmanager.com": 10
+      }
+    },
+    {
+      "url": "https://www.tribunnews.com/",
+      "pageHost": "www.tribunnews.com",
+      "total": 14,
+      "blocked": [
+        {
+          "url": "https://www.googletagmanager.com/gtm.js?id=GTM-KL46FJKD",
+          "host": "www.googletagmanager.com",
+          "resourceType": "script",
+          "category": "trackers",
+          "rule": "||googletagmanager.com^$third-party"
+        }
+      ],
+      "allowedByHost": {
+        "www.tribunnews.com": 1,
+        "asset-1.tribunnews.com": 7,
+        "sosmed.tribunnews.com": 1,
+        "asset-2.tribunnews.com": 4
+      },
+      "errors": [],
+      "title": "Akses ditolak - TribunNews.com",
+      "finalUrl": "https://www.tribunnews.com/",
+      "settleMs": 20000,
+      "durationMs": 22776,
+      "blockedCount": 1,
+      "allowedCount": 13,
+      "blockedByCategory": {
+        "trackers": 1
+      },
+      "blockedByHost": {
+        "www.googletagmanager.com": 1
+      }
+    }
+  ]
+}
