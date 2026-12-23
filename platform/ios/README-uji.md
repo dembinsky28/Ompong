@@ -4,8 +4,10 @@
 
 Fondasi sumber SwiftUI/WKWebView di `OmpongApp/` + target Safari Web
 Extension subset. **Runtime BELUM terbukti**: VM kerja Linux tanpa
-Mac/Xcode/Swift — belum ada kompilasi, simulator, perangkat, TestFlight,
-atau App Store. Jangan klaim sebaliknya.
+Mac/Xcode/Swift (toolchain Swift diperiksa dan tidak tersedia) — kode
+belum dikompilasi, belum ada simulator, perangkat, TestFlight, atau
+App Store, dan tidak ada artefak iOS di `dist/` (audit I-1). Kompilasi
+wajib Mac + Xcode. Jangan klaim sebaliknya.
 
 Mesin wajib WKWebView di iOS. Ekstensi Chrome tidak berjalan apa adanya;
 yang disediakan subset Safari Web Extension + Shield `WKContentRuleList`,
@@ -30,10 +32,14 @@ batasnya dinyatakan terang-terangan. Tidak ada klaim "100% ekstensi jalan".
   `SafariWebExtensionHandler` untuk pesan native. Ini membuktikan jalur
   Safari, bukan mesin ekstensi Chrome; pemblokiran jaringan tetap
   `WKContentRuleList` di app utama.
-- Struktur proyek: `OmpongApp/project.yml` (XcodeGen) dengan target app +
-  ekstensi ter-embed, `Info.plist`, entitlements, ikon 1024.
-  Entitlement `com.apple.developer.web-browser` (browser bawaan) butuh
-  persetujuan Apple — dinyatakan di berkas, **belum** diberikan.
+- Struktur proyek: `OmpongApp/project.yml` (XcodeGen) lengkap dengan
+  target app + ekstensi ter-embed, scheme, deployment target iOS 16,
+  `Info.plist`, entitlements, ikon 1024; semua path sumber/resource
+  diperiksa ada oleh checker. Entitlement
+  `com.apple.developer.web-browser` (browser bawaan) butuh persetujuan
+  Apple — dinyatakan di berkas, **belum** diberikan; tanpa persetujuan
+  itu penandatanganan perangkat/TestFlight gagal (hapus entitlement
+  untuk uji simulator lokal).
 
 ## Uji yang sudah jalan (Linux)
 
@@ -42,9 +48,12 @@ python3 platform/apple-shared/ShieldRules/test_shield_to_content_rules.py
 python3 platform/apple-shared/check_apple_foundation.py
 ```
 
-Membuktikan: konverter Shield, plist/JSON valid, referensi manifest
-Safari ada (popup/background/content/locale), aturan bundel cocok,
-kurung Swift seimbang.
+Membuktikan: konverter Shield, plist/JSON/YAML valid dan konsisten,
+referensi manifest Safari ada (popup/background/content/locale) dan
+sintaks JS-nya (node), aturan bundel cocok, kurung/impor/tipe Swift,
+semua path `project.yml` ada, label jujur README. Checker mencetak SKIP
+untuk `swiftc -parse` karena toolchain Swift tidak ada di VM — SKIP itu
+bukan bukti sintaks/kompilasi.
 
 ## Uji wajib di Mac (belum terbukti)
 
