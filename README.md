@@ -19,7 +19,7 @@ and trackers are blocked from the start, Chrome Web Store extensions install
 directly with their full permissions shown in plain language, and there is no
 required account and no Ompong telemetry.
 
-> **Status: phase 2 — Windows shell code + CRX3 verifier, not an installable browser yet.** Design, brand, a tested
+> **Status: 0.1.0 test packages for Windows/Linux/Android; macOS/iOS foundations. Not a final release.** Design, brand, a tested
 > platform-independent Rust core, and a functional Chromium prototype shell
 > exist; the E2E proof is in [docs/bukti-fungsi.md](docs/bukti-fungsi.md)
 > (`./tests/e2e/run.sh`). There is no installable native browser yet,

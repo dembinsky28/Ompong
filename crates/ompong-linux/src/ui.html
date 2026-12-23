@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ompong Browser</title>
+<link rel="icon" href="/logo.svg?t=__OMPONG_TOKEN__">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --chrome:#171423; --chrome2:#1e1a2e; --panel:#241f38; --panel2:#2b2544;
+    --line:rgba(255,255,255,.09); --text:#f4f2fa; --muted:#a49ec0; --muted2:#7e78a0;
+    --teal:#14c8a8; --green:#7ee06b; --lime:#d8e94e;
+    --grad:linear-gradient(92deg,#2e7fe8,#14c8a8 45%,#7ee06b 78%,#d8e94e);
+  }
+  html,body{height:100%}
+  body{font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;background:var(--chrome);color:var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .window{display:flex;flex-direction:column;height:100vh}
+
+  /* tab strip */
+  .tabstrip{display:flex;align-items:center;gap:6px;height:46px;padding:6px 10px 0;background:var(--chrome);overflow-x:auto;scrollbar-width:none}
+  .tabstrip::-webkit-scrollbar{display:none}
+  .brand{display:flex;align-items:center;gap:8px;padding:0 6px 0 2px;font-weight:700;font-size:14px;flex:none}
+  .brand img{width:24px;height:24px}
+  .tab{display:flex;align-items:center;gap:9px;height:36px;padding:0 10px 0 12px;border-radius:10px;background:transparent;color:var(--muted);font-size:13.5px;white-space:nowrap;position:relative;max-width:260px;min-width:120px;cursor:pointer;flex:none}
+  .tab:hover{background:rgba(255,255,255,.05)}
+  .tab.active{background:var(--panel2);color:var(--text);min-width:200px}
+  .tab.active::after{content:"";position:absolute;left:34px;right:34px;bottom:-1px;height:3px;border-radius:3px;background:var(--grad)}
+  .tab .ttl{overflow:hidden;text-overflow:ellipsis;flex:1}
+  .tab .fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:800;color:#06231c;background:var(--teal);flex:none}
+  .tab.private .fav{background:#8b5cf6;color:#fff}
+  .tab .x{margin-left:2px;color:var(--muted);font-size:15px;line-height:1;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;flex:none}
+  .tab .x:hover{background:rgba(255,255,255,.12);color:var(--text)}
+  .tab .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--teal);border-radius:50%;animation:sp .7s linear infinite;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .newtab{width:32px;height:32px;display:grid;place-items:center;font-size:19px;color:#cfcae6;border-radius:8px;flex:none}
+  .newtab:hover{background:rgba(255,255,255,.08)}
+  .tabcount{margin-left:auto;color:var(--muted);font-size:12.5px;flex:none;padding-right:4px}
+
+  /* toolbar */
+  .toolbar{display:flex;align-items:center;gap:4px;height:54px;padding:6px 12px;background:var(--chrome);position:relative;z-index:30}
+  .navbtn{width:34px;height:34px;display:grid;place-items:center;color:#d8d4ec;border-radius:9px;position:relative;flex:none}
+  .navbtn:hover{background:rgba(255,255,255,.08)}
+  .navbtn.dim{color:#5d5780;pointer-events:none}
+  .addrwrap{flex:1;margin:0 8px;padding:1.6px;border-radius:999px;background:var(--grad);min-width:120px}
+  .addr{display:flex;align-items:center;gap:10px;height:40px;padding:0 8px 0 18px;border-radius:999px;background:#211c33;font-size:14.5px}
+  .addr svg{color:var(--muted);width:16px;height:16px}
+  .addr input{flex:1;background:none;border:none;outline:none;color:var(--text);font:inherit;min-width:0}
+  .addr .star{width:30px;height:30px;display:grid;place-items:center;border-radius:999px;color:var(--muted)}
+  .addr .star.on{color:#ffc978}
+  .addr .star:hover{background:rgba(255,255,255,.08)}
+  .ext{display:flex;gap:6px;align-items:center;margin-right:2px}
+  .ext .tile{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;position:relative;background:#2b2544;border:1px solid var(--line)}
+  .ext .tile.off{opacity:.4}
+  .ext .tile .badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#14c8a8;color:#06231c;font-size:10px;font-weight:800;display:grid;place-items:center}
+  .shieldbtn .cnt{position:absolute;top:-2px;right:-2px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--teal);color:#06231c;font-size:10.5px;font-weight:800;display:grid;place-items:center}
+  .mempill{display:flex;align-items:center;gap:8px;height:38px;padding:0 16px 0 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13.5px;color:#e6e2f5;flex:none}
+  .mempill svg{color:var(--teal);width:17px;height:17px}
+  .dots{width:34px;height:34px;text-align:center;color:#d8d4ec;font-size:17px;letter-spacing:2px;border-radius:9px;flex:none}
+  .dots:hover{background:rgba(255,255,255,.08)}
+
+  /* bookmark bar */
+  .bookmarks{display:flex;gap:22px;align-items:center;height:36px;padding:0 16px;background:var(--chrome);border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;color:#ddd9ef;overflow-x:auto;scrollbar-width:none}
+  .bookmarks::-webkit-scrollbar{display:none}
+  .bookmarks button{display:flex;gap:8px;align-items:center;color:#ddd9ef;white-space:nowrap}
+  .bookmarks button:hover{color:#fff}
+  .fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#06231c;background:var(--teal)}
+
+  /* content */
+  .content{flex:1;position:relative;background:#100d1a;overflow:hidden}
+  #frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:none;cursor:default;background:#fff}
+  .view{position:absolute;inset:0;overflow:auto;display:none}
+  .view.on{display:block}
+
+  /* home */
+  .home{background:radial-gradient(1100px 600px at 50% -10%,#2b2544 0%,#171423 55%,#100d1a 100%)}
+  .homeinner{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:84px 20px 40px}
+  .homeinner img.logo{width:76px;height:76px;margin-bottom:10px}
+  .clock{font-size:88px;font-weight:600;letter-spacing:-1px;line-height:1;text-shadow:0 3px 26px rgba(0,0,0,.45)}
+  .greet{margin-top:12px;font-size:16.5px;font-weight:600;color:#e6e2f5}
+  .searchwrap{margin-top:40px;width:764px;max-width:92vw;padding:1.6px;border-radius:999px;background:var(--grad);box-shadow:0 14px 44px rgba(0,0,0,.45)}
+  .search{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;border-radius:999px;background:#211c33}
+  .search input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:16.5px;min-width:0}
+  .search input::placeholder{color:var(--muted2)}
+  .shortcuts{margin-top:46px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:860px}
+  .shortcut{width:104px;padding:16px 8px 12px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12.5px;color:#ddd9ef;text-align:center}
+  .shortcut:hover{background:rgba(255,255,255,.09)}
+  .shortcut .fav{width:40px;height:40px;border-radius:12px;font-size:17px}
+  .shortcut span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px}
+  .homenote{margin-top:44px;color:var(--muted2);font-size:12.5px;text-align:center;line-height:1.7}
+
+  /* internal pages */
+  .page{max-width:860px;margin:0 auto;padding:44px 28px 70px}
+  .page h1{font-size:30px;margin-bottom:6px}
+  .page .sub{color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:28px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:16px}
+  .card h2{font-size:16px;margin-bottom:14px}
+  .row{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14px}
+  .row:last-child{border-bottom:none}
+  .row .grow{flex:1;min-width:0}
+  .row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .u{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 16px;font-size:13.5px;font-weight:600}
+  .btn:hover{background:#352d52}
+  .btn.primary{background:var(--teal);color:#06231c;border-color:transparent}
+  .btn.danger{color:#ff9db0}
+  .btn.small{padding:5px 11px;font-size:12.5px;border-radius:8px}
+  .field{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14px}
+  .field:last-child{border-bottom:none}
+  .field label{flex:1}
+  .field .hint{color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.5}
+  .field input[type=text]{width:340px;max-width:46vw;background:#1a1628;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:9px 13px;font:inherit;font-size:13.5px;outline:none}
+  .switch{width:46px;height:26px;border-radius:999px;background:#3a3358;position:relative;flex:none;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#cfcae6;transition:left .15s}
+  .switch.on{background:var(--teal)}
+  .switch.on::after{left:23px;background:#06231c}
+  .empty{color:var(--muted);font-size:14px;padding:26px 0;text-align:center;line-height:1.7}
+  .perm{display:inline-block;background:rgba(20,200,168,.14);color:#8ff0d8;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin:0 6px 6px 0}
+  .perm.host{background:rgba(139,92,246,.18);color:#cdb8ff}
+  .progress{height:6px;border-radius:3px;background:#171423;overflow:hidden;margin-top:8px}
+  .progress i{display:block;height:100%;background:var(--grad)}
+
+  /* popovers */
+  .pop{position:absolute;top:104px;right:12px;width:380px;max-width:94vw;background:var(--chrome2);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.55);z-index:60;display:none;overflow:hidden}
+  .pop.on{display:block}
+  .pop .head{padding:18px 20px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .pop .head h3{font-size:16px;display:flex;align-items:center;gap:9px}
+  .pop .head h3 svg{color:var(--teal)}
+  .pop .head p{color:var(--muted);font-size:12.5px;margin-top:5px;line-height:1.55;word-break:break-all}
+  .pop .body{padding:14px 20px 18px;max-height:52vh;overflow:auto}
+  .statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .stat{background:var(--panel);border-radius:12px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:19px}
+  .stat span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .blocked{font-size:12px;color:var(--muted);line-height:1.5}
+  .blocked div{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);word-break:break-all}
+  .blocked b{color:#8ff0d8;font-weight:600}
+  .menu{position:absolute;top:104px;right:12px;width:280px;background:var(--chrome2);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55);z-index:60;display:none;padding:8px}
+  .menu.on{display:block}
+  .menu button{display:flex;width:100%;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-size:14px;text-align:left}
+  .menu button:hover{background:rgba(255,255,255,.07)}
+  .menu .sep{height:1px;background:rgba(255,255,255,.07);margin:6px 4px}
+  .menu .meta{padding:8px 12px;color:var(--muted2);font-size:11.5px;line-height:1.6;word-break:break-all}
+  #extpop{width:340px}
+  #extpop iframe{width:100%;height:420px;border:none;background:#1e1a30;display:block}
+  .suggest{position:absolute;top:100px;left:150px;right:340px;background:var(--chrome2);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.55);z-index:55;display:none;padding:6px;max-height:46vh;overflow:auto}
+  .suggest.on{display:block}
+  .suggest button{display:flex;width:100%;gap:11px;align-items:center;padding:9px 12px;border-radius:9px;font-size:13.5px;text-align:left}
+  .suggest button:hover{background:rgba(255,255,255,.07)}
+  .suggest .u{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#2b2544;border:1px solid var(--line);color:var(--text);padding:12px 20px;border-radius:999px;font-size:13.5px;box-shadow:0 16px 40px rgba(0,0,0,.5);transition:transform .25s;z-index:100;max-width:90vw}
+  #toast.on{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="tabstrip" id="tabstrip">
+    <div class="brand"><img src="/logo.svg?t=__OMPONG_TOKEN__" alt="">Ompong</div>
+    <div id="tabs" style="display:flex;gap:6px"></div>
+    <button class="newtab" id="newtab" title="Tab baru (Ctrl+T)">+</button>
+    <div class="tabcount" id="tabcount"></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="navbtn" id="back" title="Kembali"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="navbtn" id="forward" title="Maju"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="navbtn" id="reload" title="Muat ulang"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button>
+    <div class="addrwrap"><div class="addr">
+      <svg class="ic" viewBox="0 0 24 24" id="addr-icon"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <input id="addr" spellcheck="false" autocomplete="off" placeholder="Cari atau ketik alamat">
+      <button class="star" id="star" title="Bookmark halaman ini"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></svg></button>
+    </div></div>
+    <button class="navbtn shieldbtn" id="shieldbtn" title="Ompong Shield">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span class="cnt" id="shieldcnt" style="display:none">0</span>
+    </button>
+    <div class="ext" id="exttiles"></div>
+    <div class="mempill" title="Memori mesin + shell (PSS/RSS dari /proc)">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3"/></svg>
+      <span id="memtext">… MB</span>
+    </div>
+    <button class="dots" id="menubtn" title="Menu">⋯</button>
+  </div>
+
+  <div class="bookmarks" id="bookmarkbar"></div>
+
+  <div class="content" id="content">
+    <img id="frame" alt="" draggable="false" tabindex="0">
+    <div class="view home" id="view-home">
+      <div class="homeinner">
+        <img class="logo" src="/logo.svg?t=__OMPONG_TOKEN__" alt="Ompong">
+        <div class="clock" id="clock">--:--</div>
+        <div class="greet" id="greet">Halo, Bos</div>
+        <div class="searchwrap"><div class="search">
+          <svg class="ic" viewBox="0 0 24 24" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="homesearch" placeholder="Cari di web atau ketik alamat" autocomplete="off">
+        </div></div>
+        <div class="shortcuts" id="shortcuts"></div>
+        <div class="homenote" id="homenote"></div>
+      </div>
+    </div>
+    <div class="view" id="view-page"><div class="page" id="pagebody"></div></div>
+  </div>
+</div>
+
+<div class="suggest" id="suggest"></div>
+
+<div class="pop" id="shieldpop">
+  <div class="head">
+    <h3><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Ompong Shield</h3>
+    <p id="shieldhost"></p>
+  </div>
+  <div class="body">
+    <div class="field" style="padding-top:0">
+      <label>Shield untuk situs ini<div class="hint">Memblokir iklan &amp; pelacak dari daftar bawaan Ompong.</div></label>
+      <button class="switch" id="shieldtoggle"></button>
+    </div>
+    <div class="statgrid" id="shieldstats"></div>
+    <div class="blocked" id="shieldblocked"></div>
+    <p class="hint" id="shieldrules" style="color:var(--muted2);font-size:11.5px;margin-top:12px;line-height:1.6"></p>
+  </div>
+</div>
+
+<div class="pop" id="extpop">
+  <div class="head"><h3 id="extpoptitle">Ekstensi</h3><p id="extpopsub"></p></div>
+  <iframe id="extframe" title="Popup ekstensi"></iframe>
+</div>
+
+<div class="menu" id="menu">
+  <button data-go="ompong://home">Beranda</button>
+  <button data-go="ompong://bookmarks">Bookmark</button>
+  <button data-go="ompong://history">Riwayat</button>
+  <button data-go="ompong://downloads">Unduhan</button>
+  <button data-go="ompong://extensions">Ekstensi</button>
+  <button data-go="ompong://settings">Pengaturan</button>
+  <div class="sep"></div>
+  <button id="menu-private">Tab privat baru</button>
+  <button id="menu-newtab">Tab baru</button>
+  <div class="sep"></div>
+  <div class="meta" id="menumeta"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const TOKEN = "__OMPONG_TOKEN__";
+const $ = (id) => document.getElementById(id);
+let state = null;
+let addrEditing = false;
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Ompong-Token": TOKEN },
+    body: JSON.stringify(body || {}),
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "gagal");
+  return j.result;
+}
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("on"), 3400);
+}
+function act(promise) { promise.catch((e) => toast(e.message)); }
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function hostOf(url) {
+  try { return new URL(url).hostname; } catch { return url.replace("ompong://", ""); }
+}
+function favLetter(url, title) {
+  const h = hostOf(url).replace(/^www\./, "");
+  return (h || title || "O").charAt(0).toUpperCase();
+}
+function activeTab() { return state?.tabs.find((t) => t.id === state.activeId); }
+function fmtMb(kb) { return (kb / 1024).toFixed(kb >= 10240 ? 0 : 1).replace(".", ",") + " MB"; }
+function fmtBytes(n) {
+  if (!n) return "0 B";
+  const u = ["B", "KB", "MB", "GB"]; let i = 0;
+  while (n >= 1024 && i < 3) { n /= 1024; i++; }
+  return n.toFixed(i ? 1 : 0).replace(".", ",") + " " + u[i];
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!state) return;
+  const tab = activeTab();
+  $("tabs").innerHTML = state.tabs.map((t) => `
+    <div class="tab ${t.active ? "active" : ""} ${t.private ? "private" : ""}" data-tab="${t.id}" title="${esc(t.url)}">
+      ${t.loading ? '<span class="spin"></span>' : `<span class="fav">${esc(favLetter(t.url, t.title))}</span>`}
+      <span class="ttl">${esc(t.private ? "🔒 " : "")}${esc(t.title || t.url)}</span>
+      <button class="x" data-close="${t.id}" title="Tutup tab">×</button>
+    </div>`).join("");
+  $("tabcount").textContent = state.tabs.length + " tab";
+  document.querySelectorAll("[data-tab]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      if (e.target.dataset.close) return;
+      act(api("/api/tab/activate", { id: +el.dataset.tab }));
+    });
+  });
+  document.querySelectorAll("[data-close]").forEach((el) => {
+    el.addEventListener("click", (e) => { e.stopPropagation(); act(api("/api/tab/close", { id: +el.dataset.close })); });
+  });
+  $("back").classList.toggle("dim", !tab?.canBack);
+  $("forward").classList.toggle("dim", !tab?.canForward);
+  if (!addrEditing && tab) $("addr").value = tab.url === "ompong://home" ? "" : tab.url;
+  const bookmarked = tab && state.bookmarks.some((b) => b.url === tab.url);
+  $("star").classList.toggle("on", !!bookmarked);
+  const blocked = state.shield.stats.total;
+  $("shieldcnt").style.display = blocked ? "grid" : "none";
+  $("shieldcnt").textContent = blocked;
+  $("memtext").textContent = fmtMb(state.memory.totalKb);
+  $("exttiles").innerHTML = state.extensions.map((e) => `
+    <button class="tile ${e.enabled ? "" : "off"}" data-ext="${e.id}" title="${esc(e.name)} ${esc(e.version)}">
+      ${esc(e.name.charAt(0).toUpperCase())}
+      ${e.badge ? `<span class="badge">${esc(e.badge)}</span>` : ""}
+    </button>`).join("");
+  document.querySelectorAll("[data-ext]").forEach((el) => {
+    el.addEventListener("click", () => openExtPopup(el.dataset.ext));
+  });
+  const bar = $("bookmarkbar");
+  bar.style.display = state.settings.show_bookmark_bar && state.bookmarks.length ? "flex" : "none";
+  bar.innerHTML = state.bookmarks.map((b) => `
+    <button data-bm="${esc(b.url)}"><span class="fav">${esc(favLetter(b.url, b.title))}</span>${esc(b.title || hostOf(b.url))}</button>`).join("");
+  bar.querySelectorAll("[data-bm]").forEach((el) => {
+    el.addEventListener("click", () => act(api("/api/nav", { url: el.dataset.bm })));
+  });
+  const url = tab?.url || "ompong://home";
+  const isHome = url === "ompong://home";
+  const isInternal = url.startsWith("ompong://");
+  $("frame").style.display = isInternal ? "none" : "block";
+  $("view-home").classList.toggle("on", isHome);
+  $("view-page").classList.toggle("on", isInternal && !isHome);
+  if (isHome) renderHome();
+  if (isInternal && !isHome) renderPage(url);
+  renderShield();
+  $("menumeta").textContent = `${state.engine.product || "mesin Chromium"} · profil ${state.profileDir}`;
+  reportViewport();
+}
+
+function renderHome() {
+  const shortcuts = state.bookmarks.slice(0, 8);
+  const defaults = [
+    { url: "https://www.youtube.com", title: "YouTube" },
+    { url: "https://github.com", title: "GitHub" },
+    { url: "https://id.wikipedia.org", title: "Wikipedia" },
+    { url: "ompong://extensions", title: "Ekstensi" },
+    { url: "ompong://settings", title: "Pengaturan" },
+  ];
+  const items = shortcuts.length ? shortcuts : defaults;
+  $("shortcuts").innerHTML = items.map((b) => `
+    <button class="shortcut" data-sc="${esc(b.url)}">
+      <span class="fav">${esc(favLetter(b.url, b.title))}</span><span>${esc(b.title || hostOf(b.url))}</span>
+    </button>`).join("");
+  $("shortcuts").querySelectorAll("[data-sc]").forEach((el) => {
+    el.addEventListener("click", () => act(api("/api/nav", { url: el.dataset.sc })));
+  });
+  $("homenote").innerHTML =
+    `Ompong Shield aktif · ${state.shield.ruleCounts.network} aturan jaringan, ` +
+    `${state.shield.ruleCounts.cosmetic} kosmetik, ${state.shield.ruleCounts.scriptlet} scriptlet<br>` +
+    `Memori ${fmtMb(state.memory.totalKb)} (mesin ${fmtMb(state.memory.engineKb)} + shell ${fmtMb(state.memory.shellKb)})`;
+}
+
+function switchRow(key, label, hint) {
+  const on = !!state.settings[key];
+  return `<div class="field"><label>${label}<div class="hint">${hint}</div></label>
+    <button class="switch ${on ? "on" : ""}" data-setting="${key}"></button></div>`;
+}
+function textRow(key, label, hint) {
+  return `<div class="field"><label>${label}<div class="hint">${hint}</div></label>
+    <input type="text" data-setting-text="${key}" value="${esc(state.settings[key])}"></div>`;
+}
+
+function renderPage(url) {
+  const body = $("pagebody");
+  if (url === "ompong://settings") {
+    body.innerHTML = `<h1>Pengaturan</h1><p class="sub">Tersimpan di profil lokal dan langsung berlaku.</p>
+      <div class="card"><h2>Umum</h2>
+        ${textRow("homepage", "Beranda", "Alamat tab baru, mis. ompong://home")}
+        ${textRow("search_url", "Mesin pencari", "URL dengan %s sebagai kata kunci")}
+        ${textRow("download_dir", "Folder unduhan", "Tempat berkas unduhan disimpan")}
+        ${switchRow("show_bookmark_bar", "Bar bookmark", "Tampilkan bookmark di bawah toolbar")}
+        ${switchRow("restore_tabs", "Pulihkan tab", "Buka kembali tab sesi sebelumnya saat mulai")}
+      </div>
+      <div class="card"><h2>Ompong Shield &amp; privasi</h2>
+        ${switchRow("shield_enabled", "Ompong Shield", "Blokir iklan dan pelacak dari daftar bawaan")}
+        ${switchRow("shield_aggressive", "Mode agresif", "Aturan tambahan untuk elemen promosi first-party")}
+        ${switchRow("https_upgrade", "Tingkatkan ke HTTPS", "Ubah http:// menjadi https:// (kecuali lokal)")}
+        ${switchRow("block_third_party_cookies", "Blokir cookie pihak ketiga", "Kebijakan cookie lintas situs")}
+      </div>
+      <div class="card"><h2>Mesin &amp; profil</h2>
+        <div class="row"><div class="grow"><div class="t">${esc(state.engine.product || "Chromium")}</div>
+        <div class="u">${esc(state.engine.path)}</div></div></div>
+        <div class="row"><div class="grow"><div class="t">Profil</div><div class="u">${esc(state.profileDir)}</div></div></div>
+        <div class="row"><div class="grow"><div class="t">Memori sekarang</div>
+        <div class="u">mesin ${fmtMb(state.memory.engineKb)} · shell ${fmtMb(state.memory.shellKb)} · total ${fmtMb(state.memory.totalKb)}</div></div></div>
+      </div>`;
+  } else if (url === "ompong://bookmarks") {
+    body.innerHTML = `<h1>Bookmark</h1><p class="sub">${state.bookmarks.length} bookmark tersimpan.</p>
+      <div class="card">${state.bookmarks.length ? state.bookmarks.map((b) => `
+        <div class="row"><span class="fav">${esc(favLetter(b.url, b.title))}</span>
+          <div class="grow"><div class="t">${esc(b.title || hostOf(b.url))}</div><div class="u">${esc(b.url)}</div></div>
+          <button class="btn small" data-open="${esc(b.url)}">Buka</button>
+          <button class="btn small danger" data-delbm="${esc(b.url)}">Hapus</button></div>`).join("")
+        : '<div class="empty">Belum ada bookmark. Tekan bintang di address bar untuk menyimpan halaman.</div>'}</div>`;
+  } else if (url === "ompong://history") {
+    body.innerHTML = `<h1>Riwayat</h1><p class="sub">Tab privat tidak dicatat di sini.</p>
+      <div class="card">${state.history.length ? state.history.map((h) => `
+        <div class="row"><span class="fav">${esc(favLetter(h.url, h.title))}</span>
+          <div class="grow"><div class="t">${esc(h.title || hostOf(h.url))}</div>
+          <div class="u">${esc(h.url)} · ${h.visits}× · ${new Date(h.visited * 1000).toLocaleString("id-ID")}</div></div>
+          <button class="btn small" data-open="${esc(h.url)}">Buka</button></div>`).join("")
+        : '<div class="empty">Riwayat kosong.</div>'}</div>
+      ${state.history.length ? '<button class="btn danger" id="clearhistory">Hapus semua riwayat</button>' : ""}`;
+  } else if (url === "ompong://downloads") {
+    body.innerHTML = `<h1>Unduhan</h1><p class="sub">Disimpan ke ${esc(state.settings.download_dir)}</p>
+      <div class="card">${state.downloads.length ? state.downloads.map((d) => `
+        <div class="row"><div class="grow"><div class="t">${esc(d.filename)}</div>
+          <div class="u">${esc(d.state === "completed" ? d.path : d.url)} · ${fmtBytes(d.received)}${d.total ? " / " + fmtBytes(d.total) : ""} · ${esc(d.state)}</div>
+          ${d.state === "inProgress" && d.total ? `<div class="progress"><i style="width:${Math.min(100, d.received * 100 / d.total)}%"></i></div>` : ""}
+          </div>
+          ${d.state === "inProgress" ? `<button class="btn small danger" data-cancel="${esc(d.guid)}">Batalkan</button>` : ""}
+        </div>`).join("") : '<div class="empty">Belum ada unduhan.</div>'}</div>`;
+  } else if (url === "ompong://extensions") {
+    body.innerHTML = `<h1>Ekstensi</h1>
+      <p class="sub">Subset yang didukung shell Linux: pasang unpacked MV3/MV2 dari folder lokal,
+      content script (matches + js), popup action, badge, chrome.storage.local,
+      runtime.sendMessage popup↔content script, tabs.query tab aktif.
+      Belum didukung: service worker/background, declarativeNetRequest, webRequest,
+      scripting API, dan pemasangan langsung dari Chrome Web Store.</p>
+      <div class="card"><h2>Pasang unpacked</h2>
+        <div class="field"><label>Folder ekstensi<div class="hint">Folder berisi manifest.json di komputer ini.</div></label>
+        <input type="text" id="extpath" placeholder="/home/bos/ekstensi-saya"></div>
+        <button class="btn primary" id="extinstall">Pasang ekstensi</button>
+      </div>
+      ${state.extensions.map((e) => `
+      <div class="card">
+        <div class="row" style="border:none;padding-top:0">
+          <span class="fav" style="width:38px;height:38px;border-radius:11px;font-size:16px">${esc(e.name.charAt(0).toUpperCase())}</span>
+          <div class="grow"><div class="t">${esc(e.name)} <span style="color:var(--muted);font-weight:400">v${esc(e.version)}</span>
+          ${e.badge ? `<span class="perm">badge: ${esc(e.badge)}</span>` : ""}</div>
+          <div class="u">${esc(e.description || e.id)}</div></div>
+          <button class="switch ${e.enabled ? "on" : ""}" data-exttoggle="${e.id}" title="Aktif/nonaktif"></button>
+        </div>
+        <div>${e.permissions.map((p) => `<span class="perm">${esc(p)}</span>`).join("")}
+        ${e.hostPermissions.map((p) => `<span class="perm host">${esc(p)}</span>`).join("")}</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          ${e.popup ? `<button class="btn small" data-extpopup="${e.id}">Buka popup</button>` : ""}
+          <button class="btn small danger" data-extremove="${e.id}">Hapus</button>
+        </div>
+      </div>`).join("") || '<div class="card"><div class="empty">Belum ada ekstensi terpasang.</div></div>'}`;
+  }
+  body.querySelectorAll("[data-open]").forEach((el) =>
+    el.addEventListener("click", () => act(api("/api/nav", { url: el.dataset.open }))));
+  body.querySelectorAll("[data-delbm]").forEach((el) =>
+    el.addEventListener("click", () => act(api("/api/bookmark/remove", { url: el.dataset.delbm }))));
+  body.querySelectorAll("[data-cancel]").forEach((el) =>
+    el.addEventListener("click", () => act(api("/api/download/cancel", { guid: el.dataset.cancel }))));
+  body.querySelectorAll("[data-setting]").forEach((el) =>
+    el.addEventListener("click", () => {
+      const key = el.dataset.setting;
+      act(api("/api/settings", { [key]: !state.settings[key] }));
+    }));
+  body.querySelectorAll("[data-setting-text]").forEach((el) =>
+    el.addEventListener("change", () => {
+      act(api("/api/settings", { [el.dataset.settingText]: el.value })).then(() => toast("Pengaturan disimpan"));
+    }));
+  const clear = $("clearhistory");
+  if (clear) clear.addEventListener("click", () => act(api("/api/history/clear", {})));
+  const install = $("extinstall");
+  if (install) install.addEventListener("click", () => {
+    const path = $("extpath").value.trim();
+    if (!path) { toast("Isi folder ekstensi dulu"); return; }
+    act(api("/api/ext/install", { path }).then((e) => toast("Ekstensi terpasang: " + e.name)));
+  });
+  body.querySelectorAll("[data-exttoggle]").forEach((el) =>
+    el.addEventListener("click", () => {
+      const ext = state.extensions.find((e) => e.id === el.dataset.exttoggle);
+      act(api("/api/ext/toggle", { id: ext.id, enabled: !ext.enabled }));
+    }));
+  body.querySelectorAll("[data-extremove]").forEach((el) =>
+    el.addEventListener("click", () => act(api("/api/ext/remove", { id: el.dataset.extremove }))));
+  body.querySelectorAll("[data-extpopup]").forEach((el) =>
+    el.addEventListener("click", () => openExtPopup(el.dataset.extpopup)));
+}
+
+function renderShield() {
+  const sh = state.shield;
+  $("shieldhost").textContent = sh.host
+    ? `${sh.host} · ${sh.stats.total} permintaan diblokir di tab ini`
+    : "Buka situs web untuk melihat laporan Shield per situs.";
+  $("shieldtoggle").classList.toggle("on", !!sh.siteEnabled);
+  $("shieldstats").innerHTML = [
+    [sh.stats.ads, "Iklan"], [sh.stats.trackers, "Pelacak"],
+    [sh.stats.social, "Sosial"], [sh.stats.total, "Total"],
+  ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  $("shieldblocked").innerHTML = sh.blocked.length
+    ? sh.blocked.map((b) => `<div><b>${esc(b.category)}</b> ${esc(b.url)}<br><span style="color:var(--muted2)">${esc(b.rule)}</span></div>`).join("")
+    : '<div>Tidak ada yang diblokir di tab ini.</div>';
+  $("shieldrules").textContent =
+    `Daftar bawaan Ompong: ${sh.ruleCounts.network} aturan jaringan, ${sh.ruleCounts.cosmetic} kosmetik, ` +
+    `${sh.ruleCounts.scriptlet} scriptlet. Bukan EasyList lengkap; iklan first-party yang menyatu ` +
+    `dengan stream tidak selalu terpisah.`;
+  $("shieldtoggle").onclick = () => {
+    if (!sh.host) { toast("Tidak ada situs aktif"); return; }
+    act(api("/api/shield/site", { host: sh.host, enabled: !sh.siteEnabled })
+      .then(() => toast(sh.siteEnabled ? "Shield dimatikan untuk " + sh.host : "Shield diaktifkan untuk " + sh.host)));
+  };
+}
+
+function openExtPopup(id) {
+  const ext = state.extensions.find((e) => e.id === id);
+  if (!ext) return;
+  if (!ext.popup) { toast(ext.name + " tidak punya popup"); return; }
+  $("extpoptitle").textContent = ext.name;
+  $("extpopsub").textContent = "v" + ext.version + " · " + ext.id;
+  $("extframe").src = `/ext/${ext.id}/${ext.popup}?t=${TOKEN}`;
+  $("shieldpop").classList.remove("on");
+  $("menu").classList.remove("on");
+  $("extpop").classList.toggle("on");
+}
+
+/* ---------- viewport + frame input ---------- */
+let lastViewport = "";
+function reportViewport() {
+  const c = $("content");
+  const w = Math.max(320, Math.round(c.clientWidth));
+  const h = Math.max(240, Math.round(c.clientHeight));
+  const key = w + "x" + h;
+  if (key === lastViewport) return;
+  lastViewport = key;
+  api("/api/viewport", { w, h }).catch(() => {});
+}
+new ResizeObserver(reportViewport).observe($("content"));
+
+const frame = $("frame");
+function framePos(e) {
+  const r = frame.getBoundingClientRect();
+  const vp = state?.viewport || { w: r.width, h: r.height };
+  return {
+    x: (e.clientX - r.left) * vp.w / r.width,
+    y: (e.clientY - r.top) * vp.h / r.height,
+  };
+}
+let lastMove = 0;
+frame.addEventListener("mousemove", (e) => {
+  const now = performance.now();
+  if (now - lastMove < 40) return;
+  lastMove = now;
+  const p = framePos(e);
+  api("/api/input", { kind: "mouse", type: "mouseMoved", ...p, button: "none" }).catch(() => {});
+});
+frame.addEventListener("mousedown", (e) => {
+  frame.focus();
+  const p = framePos(e);
+  api("/api/input", { kind: "mouse", type: "mousePressed", ...p, button: ["left", "middle", "right"][e.button] || "left", clickCount: 1 }).catch(() => {});
+});
+frame.addEventListener("mouseup", (e) => {
+  const p = framePos(e);
+  api("/api/input", { kind: "mouse", type: "mouseReleased", ...p, button: ["left", "middle", "right"][e.button] || "left", clickCount: 1 }).catch(() => {});
+});
+frame.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const p = framePos(e);
+  api("/api/input", { kind: "mouse", type: "mouseWheel", ...p, deltaX: e.deltaX, deltaY: e.deltaY }).catch(() => {});
+}, { passive: false });
+frame.addEventListener("contextmenu", (e) => e.preventDefault());
+function modifiers(e) {
+  return (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.metaKey ? 4 : 0) | (e.shiftKey ? 8 : 0);
+}
+frame.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  api("/api/input", {
+    kind: "key", type: "keyDown", key: e.key, code: e.code,
+    text: e.key.length === 1 ? e.key : "", modifiers: modifiers(e), keyCode: e.keyCode,
+  }).catch(() => {});
+});
+frame.addEventListener("keyup", (e) => {
+  if (e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  api("/api/input", { kind: "key", type: "keyUp", key: e.key, code: e.code, modifiers: modifiers(e), keyCode: e.keyCode }).catch(() => {});
+});
+
+/* ---------- toolbar wiring ---------- */
+$("back").addEventListener("click", () => act(api("/api/back", {})));
+$("forward").addEventListener("click", () => act(api("/api/forward", {})));
+$("reload").addEventListener("click", () => act(api("/api/reload", {})));
+$("newtab").addEventListener("click", () => act(api("/api/tab/new", {})));
+$("star").addEventListener("click", () => {
+  const tab = activeTab();
+  if (!tab || tab.url.startsWith("ompong://")) { toast("Halaman internal tidak dibookmark"); return; }
+  const exists = state.bookmarks.some((b) => b.url === tab.url);
+  act(api(exists ? "/api/bookmark/remove" : "/api/bookmark/add", { url: tab.url, title: tab.title })
+    .then(() => toast(exists ? "Bookmark dihapus" : "Bookmark disimpan")));
+});
+$("shieldbtn").addEventListener("click", () => {
+  $("menu").classList.remove("on"); $("extpop").classList.remove("on");
+  $("shieldpop").classList.toggle("on");
+});
+$("menubtn").addEventListener("click", () => {
+  $("shieldpop").classList.remove("on"); $("extpop").classList.remove("on");
+  $("menu").classList.toggle("on");
+});
+document.querySelectorAll("#menu [data-go]").forEach((el) =>
+  el.addEventListener("click", () => { $("menu").classList.remove("on"); act(api("/api/nav", { url: el.dataset.go })); }));
+$("menu-private").addEventListener("click", () => { $("menu").classList.remove("on"); act(api("/api/tab/new", { private: true })); });
+$("menu-newtab").addEventListener("click", () => { $("menu").classList.remove("on"); act(api("/api/tab/new", {})); });
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".pop,.menu,#shieldbtn,#menubtn,.ext .tile,[data-extpopup]")) {
+    $("shieldpop").classList.remove("on");
+    $("menu").classList.remove("on");
+    $("extpop").classList.remove("on");
+  }
+  if (!e.target.closest("#addr,.suggest")) $("suggest").classList.remove("on");
+});
+
+const addr = $("addr");
+addr.addEventListener("focus", () => { addrEditing = true; addr.select(); showSuggest(addr.value); });
+addr.addEventListener("blur", () => { addrEditing = false; setTimeout(() => $("suggest").classList.remove("on"), 150); });
+addr.addEventListener("input", () => showSuggest(addr.value));
+addr.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    $("suggest").classList.remove("on");
+    act(api("/api/nav", { url: addr.value }));
+    addr.blur();
+  } else if (e.key === "Escape") {
+    addr.blur(); render();
+  }
+});
+function showSuggest(q) {
+  const box = $("suggest");
+  q = (q || "").trim().toLowerCase();
+  const pool = [
+    ...state.bookmarks.map((b) => ({ ...b, kind: "Bookmark" })),
+    ...state.history.map((h) => ({ ...h, kind: "Riwayat" })),
+  ];
+  const seen = new Set();
+  const items = pool.filter((i) => {
+    if (seen.has(i.url)) return false;
+    seen.add(i.url);
+    return !q || i.url.toLowerCase().includes(q) || (i.title || "").toLowerCase().includes(q);
+  }).slice(0, 8);
+  if (!items.length) { box.classList.remove("on"); return; }
+  box.innerHTML = items.map((i) => `
+    <button data-sug="${esc(i.url)}"><span class="fav">${esc(favLetter(i.url, i.title))}</span>
+    <span style="flex:1;min-width:0"><span>${esc(i.title || hostOf(i.url))}</span><br><span class="u">${esc(i.url)}</span></span>
+    <span style="color:var(--muted2);font-size:11px">${i.kind}</span></button>`).join("");
+  box.classList.add("on");
+  box.querySelectorAll("[data-sug]").forEach((el) =>
+    el.addEventListener("mousedown", (e) => { e.preventDefault(); act(api("/api/nav", { url: el.dataset.sug })); }));
+}
+$("homesearch").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") act(api("/api/nav", { url: e.target.value }));
+});
+
+document.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === "t") { e.preventDefault(); act(api("/api/tab/new", { private: e.shiftKey })); }
+  else if (mod && e.key.toLowerCase() === "w") { e.preventDefault(); if (state) act(api("/api/tab/close", { id: state.activeId })); }
+  else if (mod && e.key.toLowerCase() === "l") { e.preventDefault(); addr.focus(); }
+  else if (mod && e.key.toLowerCase() === "r") { e.preventDefault(); act(api("/api/reload", {})); }
+  else if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); act(api("/api/back", {})); }
+  else if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); act(api("/api/forward", {})); }
+});
+
+/* clock */
+function tickClock() {
+  const now = new Date();
+  $("clock").textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":");
+  const h = now.getHours();
+  $("greet").textContent = (h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 19 ? "Selamat sore" : "Selamat malam") + ", Bos";
+}
+tickClock();
+setInterval(tickClock, 20000);
+
+/* SSE */
+const events = new EventSource(`/api/events?t=${TOKEN}`);
+events.onmessage = (e) => {
+  const msg = JSON.parse(e.data);
+  if (msg.type === "state") { state = msg.state; render(); }
+  else if (msg.type === "frame") {
+    if (state && msg.tabId === state.activeId) {
+      frame.src = "data:image/jpeg;base64," + msg.data;
+    }
+  } else if (msg.type === "ext-message") {
+    const f = $("extframe");
+    if (f.contentWindow) {
+      f.contentWindow.postMessage({ __ompongExtMessage: msg.extId, message: msg.message }, "*");
+    }
+  }
+};
+events.onerror = () => { /* EventSource menyambung ulang sendiri */ };
+</script>
+</body>
+</html>

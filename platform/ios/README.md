@@ -1,7 +1,8 @@
 # Ompong — iOS
 
-Status: rencana shell + checklist spike. Belum ada aplikasi iOS yang jadi;
-jangan klaim sebaliknya.
+Status: fondasi sumber SwiftUI/WKWebView di `OmpongApp/` + Safari Web
+Extension subset; runtime BELUM terbukti tanpa Mac/Xcode — lihat
+`README-uji.md`. Belum ada aplikasi iOS yang jadi; jangan klaim sebaliknya.
 
 Mesin: WKWebView (wajib App Store di luar pengecualian wilayah). Ekstensi
 Chrome tidak bisa berjalan apa adanya; sediakan konverter subset Safari Web

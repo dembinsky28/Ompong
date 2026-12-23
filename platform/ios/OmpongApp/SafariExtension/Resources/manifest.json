@@ -1,0 +1,33 @@
+{
+  "manifest_version": 2,
+  "name": "Ompong Shield (subset)",
+  "version": "0.1.0",
+  "description": "Subset Safari Web Extension Ompong: content script + popup + pesan native. Bukan ekstensi Chrome penuh.",
+  "default_locale": "id",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": false
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://open.spotify.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_title": "Ompong Shield"
+  }
+}

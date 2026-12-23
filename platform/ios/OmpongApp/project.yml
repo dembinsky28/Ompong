@@ -1,0 +1,38 @@
+# Spesifikasi XcodeGen — jalankan `xcodegen generate` di Mac untuk membuat
+# Ompong.xcodeproj. Di VM Linux berkas ini hanya struktur yang diperiksa;
+# tidak ada klaim build/simulator dari sini.
+name: Ompong
+options:
+  bundleIdPrefix: id.sangdapa
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Ompong:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/Ompong
+      - Resources
+      - Assets.xcassets
+    info:
+      path: Info.plist
+    entitlements:
+      path: Ompong.entitlements
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: id.sangdapa.ompong
+      SWIFT_VERSION: "5.9"
+      TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: SafariExtension
+        embed: true
+  SafariExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - SafariExtension/SafariWebExtensionHandler.swift
+      - SafariExtension/Resources
+    info:
+      path: SafariExtension/Info.plist
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: id.sangdapa.ompong.extension
+      SWIFT_VERSION: "5.9"

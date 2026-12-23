@@ -1,15 +1,20 @@
 # Ompong — Linux
 
-Status: rencana shell + checklist spike. Belum ada aplikasi Linux yang jadi;
-jangan klaim sebaliknya.
+Status: shell Linux nyata pertama jadi dan teruji fixture (2026-12-23).
+Kode `crates/ompong-linux`, skrip/uji/bukti di `platform/linux/app/`
+(baca README di sana untuk arsitektur dan batas jujurnya).
 
-Engine adapter: CEF Chrome-style / shell Chromium, dipilih agar ekstensi
-Chrome bisa dipasang langsung lewat lapisan Chrome. Tukar tambah: disk
-terpasang ratusan MB dan RAM di atas webview sistem; update keamanan mesin
-menjadi tanggung jawab Ompong. WebKitGTK tidak dipilih karena tidak
-mendukung ekstensi Chrome.
-Spike wajib (gerbang rilis): ukuran terpasang, RAM idle/10 tab, ekstensi
-nyata dari Chrome Web Store (popup/badge/opsi), Wayland/X11, packaging
-(AppImage/Flatpak/deb), kecepatan mengikuti tambalan Chromium.
+Ringkas: biner Rust mengendalikan mesin Chromium sistem lewat CDP pipe
+(bukan CEF, bukan WebKitGTK — WebKitGTK tidak mendukung ekstensi Chrome),
+UI gelap v2 di loopback bertoken, Ompong Shield lewat intersepsi Fetch
+dengan daftar filter tertanam, profil persisten, tab privat, unduhan,
+dan runtime ekstensi unpacked subset (content script/popup/badge/
+storage/pesan). E2E fixture 54/54, screenshot di `app/evidence/`,
+paket `dist/Ompong-0.1.0-linux-x64.tar.gz` (mesin tidak dibundel).
+
+Gerbang rilis yang masih terbuka: jendela native/CEF, mesin headed
+Wayland/X11 teruji, ekstensi nyata Chrome Web Store, pemblokiran situs
+nyata YouTube/Spotify dari shell ini, packaging AppImage/Flatpak/deb,
+RAM 10+ tab dan kecepatan tambalan Chromium.
 
 Core bersama ada di `crates/ompong-core/` dan sudah teruji di Linux.

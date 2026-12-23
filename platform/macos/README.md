@@ -1,6 +1,8 @@
 # Ompong — macOS
 
-Status: rencana shell + checklist spike. Belum ada aplikasi macOS yang jadi;
+Status: fondasi sumber Swift/WKWebView di `OmpongApp/` + struktur `.app`
+(placeholder) di `dist/Ompong-0.1.0-macos.app.zip`; runtime BELUM terbukti
+tanpa Mac/Xcode — lihat `README-uji.md`. Belum ada aplikasi macOS yang jadi;
 jangan klaim sebaliknya.
 
 Engine adapter: CEF Chrome-style / shell Chromium, dipilih agar ekstensi

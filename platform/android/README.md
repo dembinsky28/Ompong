@@ -1,14 +1,18 @@
 # Ompong — Android
 
-Status: rencana shell + checklist spike. Belum ada aplikasi Android yang jadi;
-jangan klaim sebaliknya.
+Status 0.1.0: aplikasi nyata di `app/` (Java + WebView sistem, tanpa
+Gradle/AndroidX), UI gelap mengikuti `design/mockups/v2-mobile.png`,
+Ompong Shield lewat `shouldInterceptRequest` + kosmetik CSS, tab/privat,
+bookmark/riwayat/unduhan/pengaturan, dan userscript sebagai subset
+ekstensi yang jujur. Build: `app/build.sh` → `dist/Ompong-0.1.0-android.apk`.
+Unit test logika Shield: `app/run-tests.sh`.
 
-Engine adapter diputuskan spike antara jalur berbasis Chromium dan
-GeckoView; targetnya ekstensi yang bisa dipasang langsung
-(WebExtensions/ala Chrome). WebView sistem saja tidak mendukung ekstensi,
-jadi bukan jalur utama. Tukar tambah: APK dan RAM awal lebih besar daripada
-WebView sistem; update mesin tanggung jawab Ompong.
-Uji wajib di perangkat RAM terbatas kelas menengah-bawah milik Bos, bukan
-hanya emulator flagship.
+Batas jujur: WebView sistem tidak mendukung ekstensi Chrome/Chrome Web
+Store, jadi target ekstensi penuh (WebExtensions/ala Chrome) **belum**
+tercapai di jalur ini; itu butuh spike GeckoView/Chromium dengan tukar
+tambah APK/RAM awal lebih besar dan update mesin tanggung jawab Ompong.
+Jangan klaim ekstensi Chrome bekerja di Android 0.1.0.
 
-Core bersama ada di `crates/ompong-core/` dan sudah teruji di Linux.
+Uji wajib berikutnya di perangkat RAM terbatas kelas menengah-bawah milik
+Bos (Tecno Spark 10 Pro, Android 13, arm64) — emulator x86_64 hanya
+membuktikan jalur kode yang sama, bukan perangkat Bos.

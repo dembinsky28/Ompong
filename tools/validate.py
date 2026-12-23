@@ -34,7 +34,8 @@ class LinkParser(HTMLParser):
                 self.refs.append(v)
 
 def check_ref(base: Path, ref: str, where: str) -> None:
-    if ref.startswith(("http://", "https://", "mailto:", "#", "data:")):
+    if ref.startswith(("http://", "https://", "mailto:", "#", "data:", "/")):
+        # "/" = rute server loopback shell (mis. /logo.svg?t=token), bukan berkas
         return
     target = (base / ref.split("#")[0]).resolve()
     if not target.exists():

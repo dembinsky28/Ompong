@@ -1,0 +1,13 @@
+[package]
+name = "ompong-linux"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Ompong Browser Linux shell: Rust supervisor driving a Chromium engine over CDP (pipe), dark v2 shell UI served on loopback, Ompong Shield via Fetch interception, unpacked MV3 extension subset runtime. No CEF/WebKitGTK claim."
+
+[dependencies]
+ompong-core = { path = "../ompong-core" }
+
+[[bin]]
+name = "ompong"
+path = "src/main.rs"

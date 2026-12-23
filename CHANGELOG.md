@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Test packages 0.1.0 for all OS: Windows x64 exe (598,528 B, Wine smoke
+  home screen proven, real Windows/WebView2 still to prove), Linux x64
+  shell tar.gz (E2E 54/54), Android debug APK (unit tests + signing
+  verified, emulator blocked without KVM), macOS .app structure with
+  labelled placeholder executable, iOS SwiftUI + Safari extension subset
+  project. Hashes and proof limits in `docs/bukti-fungsi.md`.
+
 - Phase 2: native Windows shell crate (Win32 + WebView2, lazy engine start,
   tab governor suspend/discard, InPrivate, downloads, settings, Shield
   domain blocking) — cross-checked for Windows GNU/MSVC targets, not yet
@@ -19,5 +26,5 @@
   per-site settings and counters), starter default filter list, shield
   toolbar icon + panel mockup, and honest YouTube/Spotify limits with a
   real-site test matrix gate.
-- No installable browser yet; no performance or ad-blocking claims until
+- Test packages exist; no performance or real-site ad-blocking claims until
   benchmarked and tested on real sites.

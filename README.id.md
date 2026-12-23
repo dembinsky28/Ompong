@@ -19,7 +19,7 @@ dikeluarkan dari RAM, iklan dan pelacak diblokir sejak awal, ekstensi Chrome
 Web Store dipasang langsung dengan izin lengkap berbahasa manusia, tanpa akun
 wajib dan tanpa telemetri Ompong.
 
-> **Status: fase 2 — kode shell Windows + verifier CRX3, belum browser yang dapat dipasang.** Rancangan, logo, core Rust
+> **Status: paket uji 0.1.0 Windows/Linux/Android; fondasi macOS/iOS. Belum rilis final.** Rancangan, logo, core Rust
 > lintas platform yang teruji, dan shell prototipe Chromium yang benar-benar
 > jalan sudah ada; buktinya di [docs/bukti-fungsi.md](docs/bukti-fungsi.md)
 > (`./tests/e2e/run.sh`). Belum ada browser native yang bisa dipasang, dan belum ada

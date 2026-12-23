@@ -7,6 +7,13 @@ name = "ompong-core"
 version = "0.1.0"
 
 [[package]]
+name = "ompong-linux"
+version = "0.1.0"
+dependencies = [
+ "ompong-core",
+]
+
+[[package]]
 name = "ompong-windows"
 version = "0.1.0"
 dependencies = [
