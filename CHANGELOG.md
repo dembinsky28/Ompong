@@ -2,12 +2,15 @@
 
 ## Unreleased
 
-- Test packages 0.1.0 for all OS: Windows x64 exe (598,528 B, Wine smoke
-  home screen proven, real Windows/WebView2 still to prove), Linux x64
-  shell tar.gz (E2E 54/54), Android debug APK (unit tests + signing
-  verified, emulator blocked without KVM), macOS .app structure with
-  labelled placeholder executable, iOS SwiftUI + Safari extension subset
-  project. Hashes and proof limits in `docs/bukti-fungsi.md`.
+- Test packages 0.1.0 for all OS, post-audit fixes: Windows x64 exe
+  (833,536 B, mockup-v2 home + WebView2 extension host with permission
+  dialog, Wine smoke proven, real Windows/WebView2 still to prove),
+  Linux x64 shell tar.gz (mockup-v2 home, E2E 70/70 incl. extension
+  path-traversal/per-extension-token security regression, real HTTPS
+  example.com proven), Android debug APK (36/36 unit tests, cleartext
+  off, mixed content blocked, SSL hard-fail, private cookies cleared),
+  macOS placeholder .app + XcodeGen project, iOS SwiftUI + Safari
+  extension subset. Hashes and proof limits in `docs/bukti-fungsi.md`.
 
 - Phase 2: native Windows shell crate (Win32 + WebView2, lazy engine start,
   tab governor suspend/discard, InPrivate, downloads, settings, Shield
