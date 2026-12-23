@@ -1,0 +1,47 @@
+package: name='id.sangdapa.ompong' versionCode='1' versionName='0.1.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+minSdkVersion:'26'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+application-label:'Ompong'
+application-icon-160:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-65534:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-65535:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application: label='Ompong' icon='res/mipmap-anydpi-v26/ic_launcher.xml'
+launchable-activity: name='id.sangdapa.ompong.MainActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '160' '65534' '65535'
+
+package: id.sangdapa.ompong
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+
+== manifest: cleartext/icon ==
+        A: http://schemas.android.com/apk/res/android:icon(0x01010002)=@0x7f030000
+        A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=false
+        A: http://schemas.android.com/apk/res/android:networkSecurityConfig(0x01010527)=@0x7f050000
+        A: http://schemas.android.com/apk/res/android:roundIcon(0x0101052c)=@0x7f030001
+
+== network_security_config.xml ==
+E: network-security-config (line=6)
+    E: base-config (line=7)
+      A: cleartextTrafficPermitted=false
+        E: trust-anchors (line=8)
+            E: certificates (line=9)
+              A: src="system" (Raw: "system")
+    E: domain-config (line=12)
+      A: cleartextTrafficPermitted=true
+        E: domain (line=13)
+          A: includeSubdomains=true
+            T: 'localhost'
+        E: domain (line=14)
+          A: includeSubdomains=false
+            T: '127.0.0.1'
