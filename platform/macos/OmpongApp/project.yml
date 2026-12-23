@@ -1,0 +1,50 @@
+# Spesifikasi XcodeGen macOS — di Mac: `xcodegen generate` lalu buka
+# Ompong.xcodeproj di Xcode. Di VM Linux berkas ini hanya struktur yang
+# diperiksa checker; TIDAK ada klaim kompilasi/runtime dari sini.
+# Alternatif tanpa XcodeGen di Mac: ./build-app.sh (SwiftPM, Package.swift).
+# Wajib Mac + Xcode untuk kompilasi, jalan, codesign, dan notarization.
+name: Ompong
+options:
+  bundleIdPrefix: id.sangdapa
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Ompong:
+    type: application
+    platform: macOS
+    deploymentTarget: "13.0"
+    sources:
+      - path: Sources/Ompong
+      - path: Resources/shield-content-rules.json
+      - path: Resources/ompong-default.txt
+      - path: Resources/AppIcon.icns
+    info:
+      path: Resources/Info.plist
+    entitlements:
+      path: Ompong.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: id.sangdapa.ompong
+        PRODUCT_NAME: Ompong
+        # Isi DEVELOPMENT_TEAM di Xcode sebelum codesign/notarization;
+        # kosong di repo agar tidak mengklaim tim Apple yang belum ada.
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+schemes:
+  Ompong:
+    build:
+      targets:
+        Ompong: all
+    run:
+      config: Debug
+    archive:
+      config: Release
