@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/ompong-core"]
+members = ["crates/ompong-core", "crates/ompong-windows"]
 resolver = "2"
 
 [profile.release]

@@ -1,6 +1,6 @@
 # Bukti Fungsi Ompong Browser
 
-Dihasilkan otomatis oleh `tests/e2e/run.sh` pada 2026-12-22T19:38:15.274Z.
+Dihasilkan otomatis oleh `tests/e2e/run.sh` pada 2026-12-22T21:03:46.472Z.
 Shell prototipe dijalankan di Chromium headless nyata; permintaan jaringan
 dicegat lewat CDP Fetch dan keputusan blokir/izin diminta ke biner Rust
 `ompong-tools` (ompong-core) dengan daftar `assets/filters/ompong-default.txt`.

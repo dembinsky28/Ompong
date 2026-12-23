@@ -5,7 +5,7 @@ embed sosial, dan fingerprinting sejak awal, dengan panel per situs di
 toolbar (ikon perisai + badge jumlah diblokir). Engine-nya orisinal Ompong
 di `crates/ompong-core/src/shield.rs`; tidak menyalin kode Brave/uBlock.
 
-[Panel Ompong Shield](../design/mockups/v2.html?view=shield)
+[Panel Ompong Shield](../design/mockups/v2.html)
 
 ## Batas jujur (baca dulu)
 

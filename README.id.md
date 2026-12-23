@@ -11,7 +11,7 @@
   <a href="benchmarks/README.md">Rencana benchmark</a>
 </p>
 
-[Mockup beranda](design/mockups/v2.html) · [Panel Shield](design/mockups/v2.html?view=shield)
+[Mockup beranda](design/mockups/v2.html) · [Panel Shield](design/mockups/v2.html)
 
 **Ompong** adalah browser kecil dan cepat yang sedang dibangun untuk pengguna
 dengan tab sangat banyak dan perangkat terbatas: tab latar ditidurkan lalu
@@ -19,7 +19,7 @@ dikeluarkan dari RAM, iklan dan pelacak diblokir sejak awal, ekstensi Chrome
 Web Store dipasang langsung dengan izin lengkap berbahasa manusia, tanpa akun
 wajib dan tanpa telemetri Ompong.
 
-> **Status: fondasi dan prototipe — belum browser yang dapat dipasang.** Rancangan, logo, core Rust
+> **Status: fase 2 — kode shell Windows + verifier CRX3, belum browser yang dapat dipasang.** Rancangan, logo, core Rust
 > lintas platform yang teruji, dan shell prototipe Chromium yang benar-benar
 > jalan sudah ada; buktinya di [docs/bukti-fungsi.md](docs/bukti-fungsi.md)
 > (`./tests/e2e/run.sh`). Belum ada browser native yang bisa dipasang, dan belum ada

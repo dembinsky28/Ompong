@@ -11,7 +11,7 @@
   <a href="benchmarks/README.md">Benchmark plan</a>
 </p>
 
-[Home mockup](design/mockups/v2.html) · [Shield panel](design/mockups/v2.html?view=shield)
+[Home mockup](design/mockups/v2.html) · [Shield panel](design/mockups/v2.html)
 
 **Ompong** is a small, fast browser being built for people with many tabs and
 modest hardware: background tabs sleep and are then discarded from RAM, ads
@@ -19,7 +19,7 @@ and trackers are blocked from the start, Chrome Web Store extensions install
 directly with their full permissions shown in plain language, and there is no
 required account and no Ompong telemetry.
 
-> **Status: foundation and prototype — not an installable browser yet.** Design, brand, a tested
+> **Status: phase 2 — Windows shell code + CRX3 verifier, not an installable browser yet.** Design, brand, a tested
 > platform-independent Rust core, and a functional Chromium prototype shell
 > exist; the E2E proof is in [docs/bukti-fungsi.md](docs/bukti-fungsi.md)
 > (`./tests/e2e/run.sh`). There is no installable native browser yet,

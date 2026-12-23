@@ -4,8 +4,9 @@
 //! yang diminta manifest — termasuk optional_permissions,
 //! optional_host_permissions, dan content_scripts.matches — diterjemahkan ke
 //! bahasa manusia; izin yang tidak dikenal ditandai eksplisit, bukan disembunyikan.
-//! Verifikasi tanda tangan CRX3 dan pembongkaran ZIP adalah tugas platform
-//! (kriptografi OS), tetapi keputusan terima/tolaknya memakai aturan di sini.
+//! Verifikasi tanda tangan CRX3 dan pembongkaran ZIP aman ada di
+//! [`crate::crx`] dan [`crate::zip`]; keputusan terima/tolak manifest dan
+//! izinnya memakai aturan di sini.
 
 use crate::json::{parse, Json};
 
