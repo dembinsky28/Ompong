@@ -66,16 +66,15 @@ dicatat terpisah dan tidak diklaim lulus.
 
 | OS | Paket | Ukuran | SHA-256 | Terbukti di VM | Belum terbukti |
 |---|---|---:|---|---|---|
-| Windows x64 | `dist/Ompong-0.1.0-windows-x64.zip` (Ompong.exe 833.536 B + WebView2Loader.dll + README-uji + LICENSE + SHA256SUMS) | 505.742 B | `cfae438ca4cf4895ca9280c4f48c1e33345e2230e7e914dc68fd5b8350c21a1b` | Build release windows-gnu, PE32+ GUI, visual mockup v2 (bulan bercelah+glow, dither tanpa pita, palem/perahu/pantulan, placeholder, ikon terbaca) Wine screenshot `dist/bukti/windows-wine-home.png`, host ekstensi AddBrowserExtension+dialog izin+daftar/hapus kode+unit test, halaman ekstensi Wine `windows-wine-extensions.png` | Runtime Windows/WebView2 asli (Wine+Fixed Runtime resmi gagal 0x80000003, bukti `windows-wine-webview2-gagal.png`), navigasi/Shield/ekstensi/unduhan/privat jalan, SmartScreen |
-| Linux x64 | `dist/Ompong-0.1.0-linux-x64.tar.gz` | 466.130 B | `8d46d0e4846847aec02082f17def11647dd9f93afe8264da201c88ea3bc0fa83` | Beranda mockup v2, E2E 70/70 dari paket ekstrak (termasuk regresi keamanan ekstensi re-audit temuan 1-2), Shield/privat/unduhan/ekstensi subset, install.sh .desktop absolut teruji path ber-spasi, HTTPS nyata example.com lulus (proxy+CA VM) | Wikipedia selesai-muat (timeout 60 dtk), YouTube/Spotify, jendela native, benchmark, isolated world content script |
-| Android | `dist/Ompong-0.1.0-android.apk` (debug signed) | 82.941 B | `21d8e342bdd8e02ee22508d3a62b031faff89b2a17973cb69f28085f6df14dd9` | Unit test 36/36, aapt2/apksigner/zipalign, cleartext mati kecuali localhost, mixed content NEVER_ALLOW, SSL tanpa lanjut, cookie sesi privat dibersihkan, adaptive icon | Runtime emulator/HP Bos; ekstensi Chrome tidak didukung WebView; DOM storage privat berbagi dengan tab biasa dan tidak dibersihkan saat privat ditutup |
+| Windows x64 | `dist/Ompong-0.1.0-windows-x64.zip` (Ompong.exe 837.120 B + WebView2Loader.dll + README-uji + LICENSE + SHA256SUMS) | 507.928 B | `e95566078f1525331d3ea5befc8d39f57f43a6b9760f6f95e67fa65f5d82b0e5` | Build release windows-gnu, PE32+ GUI, visual mockup v2 (bulan bercelah+glow, dither tanpa pita, palem/perahu/pantulan, placeholder, ikon terbaca) Wine screenshot `dist/bukti/windows-wine-home.png`, host ekstensi AddBrowserExtension+dialog izin+daftar/hapus kode+unit test, halaman ekstensi Wine `windows-wine-extensions.png` | Runtime Windows/WebView2 asli (Wine+Fixed Runtime resmi gagal 0x80000003, bukti `windows-wine-webview2-gagal.png`), navigasi/Shield/ekstensi/unduhan/privat jalan, SmartScreen |
+| Linux x64 | `dist/Ompong-0.1.0-linux-x64.tar.gz` | 470.491 B | `33948d9c8228ac34b44af5b2b68b8f03f03aa2a3baba9d4a851f42bb932a0ebe` | Beranda mockup v2, E2E 73/73 dari paket ekstrak (termasuk regresi keamanan ekstensi + isolated world), Shield/privat/unduhan/ekstensi subset, install.sh .desktop absolut teruji path ber-spasi, HTTPS nyata example.com lulus (proxy+CA VM) | jendela native, benchmark vs Madify |
+| Android | `dist/Ompong-0.1.0-android.apk` (debug signed) | 82.941 B | `f9e3c4af9fcf4696c786c9282cd2cfc72c79e29eb2d7de30395bac36c03c9524` | Unit test 44/44, aapt2/apksigner/zipalign, cleartext mati kecuali localhost, mixed content NEVER_ALLOW, SSL tanpa lanjut, cookie + DOM storage (WebStorage.deleteOrigin) privat dibersihkan saat privat terakhir tutup, adaptive icon | Runtime emulator/HP Bos; ekstensi Chrome tidak didukung WebView; DOM storage berbagi selama privat terbuka; origin tak tercatat bisa tersisa |
 | macOS | `dist/Ompong-0.1.0-macos-placeholder.zip` | 173.249 B | `c00d455145df5366fe1ebc543dff580e2d2b13cac3e6a1a2bd65f173e8a8eb0b` | Swift WKWebView, project.yml XcodeGen, checker diperkuat lulus (swiftc SKIP: toolchain tak ada), konverter Shield 264 aturan | Kompilasi/runtime/notarization wajib Mac |
 | iOS | Proyek SwiftUI/WKWebView + Safari Web Extension subset di `platform/ios/` | — | — | Check struktur/manifest/aturan lulus | Build/simulator/App Store wajib Mac/Xcode + persetujuan Apple |
 
-Regresi: `cargo test --workspace` 57 core + 2 bin + 4 linux + 26 windows
+Regresi: `cargo test --workspace` 57 core + 2 bin + 4 linux + 31 windows
 lulus, clippy `-D warnings` bersih, `cargo fmt --check` bersih,
-`tools/validate.py` OK, E2E prototipe 25/25, E2E Linux 70/70 dari paket
-ekstrak (memori 5 tab fixture terukur 294 MB).
+`tools/validate.py` OK, E2E prototipe 25/25, E2E Linux 73/73 dari paket ekstrak, unit test Android 44/44.
 
 Audit Seno (`docs/audit-seno-paket-0.1.0.md`): 52/100, TAHAN sebagai
 "semua OS siap". Re-audit (`docs/audit-seno-paket-0.1.0-reaudit.md`):
@@ -95,3 +94,43 @@ regresi unit Linux 4/4 + E2E keamanan 9 pemeriksaan di dalam 70/70.
 Sisa gerbang: runtime Windows/Android asli, kompilasi macOS/iOS di Mac,
 uji situs nyata lanjutan Linux (Wikipedia/YouTube/Spotify), benchmark
 RAM vs pembanding, isolated world content script Linux.
+
+## Perbaikan sesudah re-audit 59/100 (23 Desember 2026 sore)
+
+- **Linux isolated world**: bootstrap+shim+content script kini jalan di
+  isolated world CDP (`worldName: "ompong-ext"`), konteks dilacak per tab,
+  pesan popup->content dievaluasi ber-`contextId` tanpa fallback main
+  world. Regresi E2E membuktikan halaman tidak melihat
+  bootstrap/deliver/shim/chrome.storage/token dari main world; content
+  script, badge, storage, dan sendMessage tetap bekerja (73/73 dari paket
+  ekstrak). Re-audit2 (61/100) membuktikan world bersama bocor antar-ekstensi
+  (bungkus window.fetch mencuri token korban) + postMessage tanpa
+  penjaga origin; keduanya diperbaiki sesudahnya: isolated world
+  per-ekstensi (`ompong-ext-<id>`) dan listener hanya menerima origin
+  shell. Skor sesudah perbaikan ini belum diaudit ulang.
+- **Benchmark jujur** (`benchmarks/results/benchmark-2026-12-23*`): 5
+  pengulangan, fixture lokal sama, lawan chrome-headless-shell yang sama
+  dengan mesin Ompong. Hasilnya Ompong Linux **lebih berat dan lambat**
+  dari Chromium polos: start 2.316 vs 871 ms, PSS 10 tab 461,5 vs 347,2
+  MB, muat fixture 1.297,5 vs 407,5 ms. Madify (Windows) tidak diukur di
+  VM; klaim lebih ringan/kencang dari Madify belum terbukti dan tidak
+  dipakai. Tersangka overhead: screencast selalu jalan, intersepsi Fetch
+  per permintaan.
+- **Shield situs nyata** (`benchmarks/results/shield-real-2026-12-23*`,
+  tanpa login, scroll 20 dtk, keputusan Rust core): YouTube 2/140
+  diblokir, Spotify 1/115, Kompas 34/320, Detik 12/223, Tribunnews
+  bot-block ("Akses ditolak", bukan cakupan). Iklan first-party/SSAI
+  menyatu stream tidak dibuktikan hilang; klaim iklan YouTube/Spotify
+  hilang belum boleh dipakai.
+- **Windows**: celah bulan kanan-atas, bukit poligon, badge Shield/
+  ekstensi selalu tampil, ikon kaca pembesar proporsional, gradasi header
+  per-piksel, toast tidak menutupi kaki, label tombol per aksi, daftar
+  ekstensi bisa digulir; ekstraksi CRX dipindah ke modul murni teruji
+  (validasi sebelum hapus instalasi lama, duplikat case-insensitive dan
+  nama cadangan Windows ditolak). Unit test Windows 31/31, check
+  windows-gnu/msvc lulus. Wine tidak ada lagi di VM; runtime WebView2
+  tetap belum terbukti.
+- **Android**: origin privat dicatat dan `WebStorage.deleteOrigin`
+  membersihkan DOM storage saat tab privat terakhir tutup (konsekuensi:
+  data origin sama tab biasa ikut terhapus; berbagi selama privat
+  terbuka). Unit test 44/44, APK dibangun ulang.
