@@ -6,7 +6,7 @@
 //! - content_scripts: matches (pola skema/host/path dengan `*`), js, run_at
 //!   document_start/document_end/document_idle (didekati: bootstrap di awal
 //!   dokumen, eksekusi menunggu DOMContentLoaded kecuali document_start).
-//!   Script berjalan di isolated world CDP (`EXT_WORLD`, worldName pada
+//!   Script berjalan di isolated world CDP (worldName `ompong-ext-<id>` per ekstensi pada
 //!   Page.addScriptToEvaluateOnNewDocument): DOM bersama halaman, tetapi
 //!   global JS terpisah dari main world, jadi token per-ekstensi di shim,
 //!   `__ompongDeliver`, dan `chrome.*` tidak terlihat JS halaman. Popup
@@ -42,7 +42,14 @@ use std::path::{Path, PathBuf};
 /// Nama isolated world CDP untuk bootstrap+shim+content script semua
 /// ekstensi. Event Runtime.executionContextCreated dengan nama ini dan
 /// auxData.isDefault=false dilacak shell per tab untuk deliver pesan.
-pub const EXT_WORLD: &str = "ompong-ext";
+pub const EXT_WORLD_PREFIX: &str = "ompong-ext-";
+
+/// Nama isolated world khusus satu ekstensi (re-audit2 Seno temuan 1:
+/// world bersama membuat ekstensi penyerang membungkus window.fetch dan
+/// mencuri token korban; per-ekstensi menutupnya seperti Chrome).
+pub fn ext_world(ext_id: &str) -> String {
+    format!("{EXT_WORLD_PREFIX}{ext_id}")
+}
 
 /// ID gaya Chrome: 32 huruf a-p dari hash.
 pub fn extension_id(name: &str, source_path: &str) -> String {
@@ -273,6 +280,7 @@ pub fn shim_js(ext_id: &str, api_base: &str, token: &str, name: &str, version: &
   }} catch (e) {{ window.chrome = api; }}
   // Terima pesan dari popup lewat shell (postMessage dari UI induk).
   window.addEventListener('message', function(ev) {{
+    if (ev.origin !== '{api_base}') return;
     var d = ev.data;
     if (!d || d.__ompongExtMessage !== '{ext_id}') return;
     listeners.forEach(function(fn){{ try {{ fn(d.message, {{id:'{ext_id}'}}, function(){{}}); }} catch(e){{}} }});
@@ -297,17 +305,18 @@ pub fn shim_js(ext_id: &str, api_base: &str, token: &str, name: &str, version: &
     )
 }
 
-/// Bootstrap content script untuk satu tab: berisi semua ekstensi aktif,
+/// Bootstrap content script SATU ekstensi untuk satu tab:
 /// memeriksa match pattern di sisi JS terhadap location.href saat dokumen
 /// mulai, lalu menjalankan script sesuai run_at. Didaftarkan shell dengan
-/// worldName `EXT_WORLD`, jadi seluruh bootstrap ini (termasuk token di
-/// shim) hanya hidup di isolated world, bukan main world halaman.
+/// worldName `ext_world(id)`, jadi bootstrap ini (termasuk token di shim)
+/// hanya hidup di isolated world ekstensi itu sendiri: tidak terlihat
+/// main world halaman maupun ekstensi lain.
 /// `master_secret` tidak
 /// pernah masuk bootstrap: tiap shim hanya menerima token ekstensinya
 /// sendiri (`ext_token_for`).
 pub fn bootstrap_js(
     profile_dir: &Path,
-    extensions: &[ExtRecord],
+    ext: &ExtRecord,
     api_base: &str,
     master_secret: &str,
 ) -> String {
@@ -329,7 +338,7 @@ pub fn bootstrap_js(
          var pp=m[3]||'/*'; var re=new RegExp('^'+pp.split('*').map(function(s){return s.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');}).join('.*')+'$');\
          return re.test(u.pathname); }\n",
     );
-    for ext in extensions.iter().filter(|e| e.enabled) {
+    if ext.enabled {
         for script in &ext.content_scripts {
             let matches = script
                 .get("matches")
