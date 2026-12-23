@@ -18,8 +18,8 @@ use std::time::Instant;
 use ompong_core::shield::{Shield, TabCounters};
 use ompong_core::tabs::{Action as GovernorAction, TabState};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2DownloadOperation,
-    ICoreWebView2Environment,
+    ICoreWebView2, ICoreWebView2BrowserExtension, ICoreWebView2Controller,
+    ICoreWebView2DownloadOperation, ICoreWebView2Environment,
 };
 use windows::core::{w, Interface, PCWSTR};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
@@ -32,6 +32,10 @@ use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
 use windows::Win32::System::Threading::GetCurrentProcess;
+use windows::Win32::UI::Controls::Dialogs::{
+    GetOpenFileNameW, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR,
+    OFN_PATHMUSTEXIST, OPENFILENAMEW,
+};
 use windows::Win32::UI::Controls::{EM_SETCUEBANNER, EM_SETSEL};
 use windows::Win32::UI::HiDpi::{
     GetDpiForWindow, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
@@ -46,6 +50,7 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+use crate::extensions::{self, InstalledExtension};
 use crate::layout::{self, Chrome, Hit, Rect};
 use crate::model::{self, Browser, Destination, Settings, View};
 use crate::theme::{self, Rgb};
@@ -60,6 +65,11 @@ const MENU_SETTINGS: usize = 1003;
 const MENU_DOWNLOADS: usize = 1004;
 const MENU_BOOKMARKS: usize = 1005;
 const MENU_QUIT: usize = 1006;
+const MENU_EXTENSIONS: usize = 1007;
+
+/// Placeholder search beranda: teks EDIT yang dikelola shell (bukan cue
+/// banner, yang tidak dirender Wine dan hilang saat fokus).
+pub(crate) const SEARCH_PLACEHOLDER: &str = "Cari di web atau ketik alamat";
 
 /// Keadaan bersama dengan callback WebView2 (semua di thread UI yang sama).
 pub(crate) struct Shared {
@@ -97,7 +107,12 @@ pub(crate) enum SettingAction {
     SuspendAfter,
     DownloadDir,
     RestoreSession,
-    ExtensionsInfo,
+    /// Baris informasi saja (tanpa aksi/label tombol).
+    Info,
+    InstallCrx,
+    InstallFolder,
+    RefreshExtensions,
+    ExtensionItem(usize),
     PrivateTab,
     DownloadsOpen,
 }
@@ -107,6 +122,26 @@ pub(crate) struct SettingRow {
     pub value: String,
     pub action: SettingAction,
     pub toggle: Option<bool>,
+}
+
+/// Label tombol kanan baris pengaturan sesuai aksinya; kosong untuk
+/// baris info/saklar. "Ubah" hanya untuk nilai yang memang diubah.
+pub(crate) fn setting_action_label(action: SettingAction) -> &'static str {
+    match action {
+        SettingAction::Wallpaper | SettingAction::SearchEngine => "Ganti \u{203a}",
+        SettingAction::InstallCrx | SettingAction::InstallFolder => "Pasang \u{203a}",
+        SettingAction::RefreshExtensions => "Muat ulang \u{203a}",
+        SettingAction::MaxLive | SettingAction::RamBudget | SettingAction::SuspendAfter => {
+            "Ubah \u{203a}"
+        }
+        SettingAction::DownloadDir => "Pilih \u{203a}",
+        SettingAction::PrivateTab | SettingAction::DownloadsOpen => "Buka \u{203a}",
+        SettingAction::BookmarkBar
+        | SettingAction::Shield
+        | SettingAction::RestoreSession
+        | SettingAction::ExtensionItem(_)
+        | SettingAction::Info => "",
+    }
 }
 
 pub(crate) const SETTINGS_SECTIONS: &[&str] = &[
@@ -131,6 +166,25 @@ pub(crate) struct App {
     pub shared: Rc<Shared>,
     pub download_ops: HashMap<u64, ICoreWebView2DownloadOperation>,
     pub settings_section: usize,
+    /// Daftar ekstensi profil default dari WebView2 (cermin logika murni).
+    pub extensions: Vec<InstalledExtension>,
+    /// Handle COM ekstensi per ID untuk Enable/Remove.
+    pub ext_handles: HashMap<String, ICoreWebView2BrowserExtension>,
+    /// Status host ekstensi untuk baris pengaturan (jujur, bukan klaim).
+    pub ext_status: String,
+    /// Offset gulir daftar ekstensi (baris pertama yang tampil).
+    pub ext_offset: usize,
+    /// Pengguna membuka UI ekstensi: host profil harus disiapkan.
+    pub ext_wanted: bool,
+    /// Controller tersembunyi pemilik profil default bila belum ada tab web
+    /// biasa; dibuat hanya atas permintaan UI ekstensi (lazy tetap berlaku
+    /// untuk beranda biasa).
+    pub ext_host: Option<(ICoreWebView2Controller, ICoreWebView2)>,
+    pub ext_host_pending: bool,
+    /// Folder ekstensi yang sudah disetujui dialog izin, menunggu profil.
+    pub ext_pending_install: Option<PathBuf>,
+    /// Teks search EDIT saat ini adalah placeholder, bukan ketikan.
+    pub search_placeholder: bool,
     edit_font: HFONT,
     edit_font_scale: f32,
     pub shell_mb: u64,
@@ -250,6 +304,9 @@ impl App {
         let home = layout::home(c.content, model::shortcuts().len() + 1);
         let on_home = self.browser.active_tab().view == View::Home;
         place(self.search_edit, home.search_edit, on_home);
+        if on_home {
+            self.refresh_search_placeholder();
+        }
         // Teks address: jangan timpa ketikan pengguna yang sedang fokus.
         // SAFETY: GetFocus tidak punya prasyarat selain thread UI.
         let addr_focused = unsafe { GetFocus() } == self.addr_edit;
@@ -412,13 +469,27 @@ impl App {
         }
     }
     pub fn focus_search_or_addr(&mut self) {
-        if self.browser.active_tab().view == View::Home {
-            // SAFETY: edit pencarian anak hidup.
-            unsafe {
-                let _ = SetFocus(Some(self.search_edit));
+        // Mockup v2: karet di address bar, placeholder search beranda
+        // terlihat. Mengetik langsung tetap menuju alamat/pencarian.
+        self.focus_addr();
+    }
+
+    /// Samakan teks placeholder search dengan keadaan fokus/isi EDIT.
+    /// Placeholder adalah teks sungguhan berflag agar tampil identik di
+    /// Windows dan Wine (cue banner tidak dirender Wine).
+    pub fn refresh_search_placeholder(&mut self) {
+        // SAFETY: GetFocus tanpa prasyarat di thread UI.
+        let focused = unsafe { GetFocus() } == self.search_edit;
+        if focused {
+            if self.search_placeholder {
+                set_edit_text(self.search_edit, "");
+                self.search_placeholder = false;
             }
-        } else {
-            self.focus_addr();
+            return;
+        }
+        if !self.search_placeholder && edit_text(self.search_edit).is_empty() {
+            set_edit_text(self.search_edit, SEARCH_PLACEHOLDER);
+            self.search_placeholder = true;
         }
     }
 
@@ -511,24 +582,59 @@ impl App {
                 row(
                     "Tema",
                     "Gelap (bawaan Ompong)".into(),
-                    SettingAction::ExtensionsInfo,
+                    SettingAction::Info,
                     None,
                 ),
             ],
-            1 => vec![
-                row(
-                    "Ekstensi terpasang",
-                    "Belum ada — host ekstensi (CRX/MV3) dikerjakan terpisah".into(),
-                    SettingAction::ExtensionsInfo,
-                    None,
-                ),
-                row(
-                    "Ikon ekstensi di toolbar",
-                    "Menuju halaman ini".into(),
-                    SettingAction::ExtensionsInfo,
-                    None,
-                ),
-            ],
+            1 => {
+                let mut rows = vec![
+                    row(
+                        "Pasang ekstensi (.crx)",
+                        "Tanda tangan CRX3 diverifikasi, izin ditampilkan sebelum pasang".into(),
+                        SettingAction::InstallCrx,
+                        None,
+                    ),
+                    row(
+                        "Pasang folder unpacked",
+                        "Folder berisi manifest.json; izin ditampilkan sebelum pasang".into(),
+                        SettingAction::InstallFolder,
+                        None,
+                    ),
+                    row(
+                        "Daftar ekstensi profil",
+                        self.ext_status.clone(),
+                        SettingAction::RefreshExtensions,
+                        None,
+                    ),
+                ];
+                // Jendela 6 baris agar muat layar; daftar penuh bisa
+                // digulir (roda tetikus/PageUp/PageDown di bagian ini),
+                // indikator posisi selalu dinyatakan bila ada sisanya.
+                let (start, end) =
+                    extensions::list_window(self.extensions.len(), self.ext_offset, 6);
+                for (i, ext) in self.extensions[start..end].iter().enumerate() {
+                    rows.push(row(
+                        &ext.name,
+                        extensions::row_value(ext),
+                        SettingAction::ExtensionItem(start + i),
+                        Some(ext.enabled),
+                    ));
+                }
+                if self.extensions.len() > 6 {
+                    rows.push(row(
+                        "Daftar ekstensi",
+                        format!(
+                            "Menampilkan {}\u{2013}{} dari {} \u{00b7} gulir roda tetikus atau PageUp/PageDown untuk sisanya",
+                            start + 1,
+                            end,
+                            self.extensions.len()
+                        ),
+                        SettingAction::Info,
+                        None,
+                    ));
+                }
+                rows
+            }
             2 => vec![
                 row(
                     "Maksimum tab hidup",
@@ -560,7 +666,7 @@ impl App {
                         "Belum jalan — beranda native"
                     }
                     .into(),
-                    SettingAction::ExtensionsInfo,
+                    SettingAction::Info,
                     None,
                 ),
             ],
@@ -580,7 +686,7 @@ impl App {
                 row(
                     "Telemetri Ompong",
                     "Mati, tanpa saklar tersembunyi".into(),
-                    SettingAction::ExtensionsInfo,
+                    SettingAction::Info,
                     None,
                 ),
             ],
@@ -684,7 +790,7 @@ impl App {
                 }
             }
             SettingAction::DownloadDir => {
-                if let Some(dir) = pick_folder(self.hwnd) {
+                if let Some(dir) = pick_folder(self.hwnd, "Pilih folder unduhan Ompong") {
                     self.browser.settings.download_dir = dir.clone();
                     *self.shared.download_dir.borrow_mut() = dir;
                 }
@@ -697,9 +803,14 @@ impl App {
                 let now = self.now();
                 self.browser.navigate_active(Destination::Downloads, now);
             }
-            SettingAction::ExtensionsInfo => {
-                self.browser.status = Some("Host ekstensi belum terpasang di shell ini".into());
+            SettingAction::Info => {}
+            SettingAction::InstallCrx => self.install_crx_flow(),
+            SettingAction::InstallFolder => self.install_folder_flow(),
+            SettingAction::RefreshExtensions => {
+                self.ext_wanted = true;
+                self.ensure_extension_host();
             }
+            SettingAction::ExtensionItem(i) => self.toggle_extension(i),
         }
         self.save_settings();
         self.sync_children(false);
@@ -740,6 +851,227 @@ impl App {
         wired
     }
 
+    /// Profil default (bukan InPrivate) sebagai Profile7 bila sudah ada
+    /// controller tab biasa atau host ekstensi tersembunyi.
+    pub fn extension_profile(
+        &self,
+    ) -> Option<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Profile7> {
+        if let Some((_, webview)) = &self.ext_host {
+            return webview::profile7(webview);
+        }
+        // Tab privat memakai profil InPrivate terpisah: ekstensi tidak
+        // dipasang ke sana.
+        for tab in &self.browser.tabs {
+            if !tab.private {
+                if let Some(engine) = self.engines.get(&tab.id()) {
+                    return webview::profile7(&engine.webview);
+                }
+            }
+        }
+        None
+    }
+
+    /// Siapkan host ekstensi atas permintaan eksplisit pengguna: buat
+    /// environment bila perlu, lalu controller tersembunyi pemilik profil
+    /// default, lalu muat daftar (+ pasang yang menunggu persetujuan).
+    /// Beranda biasa tidak pernah memanggil ini, jadi lazy start utuh.
+    pub fn ensure_extension_host(&mut self) {
+        if let Some(profile) = self.extension_profile() {
+            self.refresh_extensions(&profile);
+            if let Some(folder) = self.ext_pending_install.take() {
+                webview::add_extension(self.hwnd, &profile, &folder);
+                self.ext_status = "Memasang ekstensi ke profil WebView2\u{2026}".into();
+            }
+            self.invalidate();
+            return;
+        }
+        if self.ext_host.is_some() {
+            // Host sudah ada tetapi Profile7 tidak tersedia: runtime
+            // WebView2 terlalu tua untuk API ekstensi. Berhenti di sini,
+            // jangan membuat controller host berulang-ulang.
+            self.ext_status =
+                "Runtime WebView2 terlalu tua untuk ekstensi (ICoreWebView2Profile7 tidak tersedia); perbarui Microsoft Edge WebView2 Runtime"
+                    .into();
+            self.log_line(&self.ext_status.clone());
+            self.invalidate();
+            return;
+        }
+        self.ext_status = "Menyiapkan profil WebView2 untuk ekstensi\u{2026}".into();
+        if self.env.is_none() {
+            if !self.env_pending {
+                self.env_pending = true;
+                webview::create_environment(self.hwnd, &self.data_dir);
+            }
+        } else if !self.ext_host_pending {
+            if let Some(env) = self.env.clone() {
+                self.ext_host_pending = true;
+                if let Err(e) = webview::create_ext_host(self.hwnd, &env) {
+                    self.ext_host_pending = false;
+                    self.ext_status = e;
+                }
+            }
+        }
+        self.invalidate();
+    }
+
+    pub fn refresh_extensions(
+        &mut self,
+        profile: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Profile7,
+    ) {
+        self.ext_status = "Memuat daftar ekstensi dari profil\u{2026}".into();
+        webview::list_extensions(self.hwnd, profile);
+    }
+
+    fn toggle_extension(&mut self, index: usize) {
+        let Some(ext) = self.extensions.get(index).cloned() else {
+            return;
+        };
+        match self.ext_handles.get(&ext.id) {
+            Some(handle) => {
+                webview::set_extension_enabled(self.hwnd, handle, &ext.id, !ext.enabled);
+                self.ext_status = format!(
+                    "{} ekstensi \u{201c}{}\u{201d}\u{2026}",
+                    if ext.enabled {
+                        "Menonaktifkan"
+                    } else {
+                        "Mengaktifkan"
+                    },
+                    ext.name
+                );
+            }
+            None => {
+                self.ext_status = "Handle ekstensi belum dimuat; muat ulang daftar dulu".into();
+                self.ext_wanted = true;
+                self.ensure_extension_host();
+            }
+        }
+        self.invalidate();
+    }
+
+    pub fn remove_extension(&mut self, index: usize) {
+        let Some(ext) = self.extensions.get(index).cloned() else {
+            return;
+        };
+        let text = format!(
+            "Hapus ekstensi \u{201c}{}\u{201d} ({}) dari profil Ompong?\n\n\
+             Ekstensi dan data lokalnya di profil ini akan dihapus WebView2.",
+            ext.name, ext.id
+        );
+        if !confirm_dialog(self.hwnd, "Hapus ekstensi", &text) {
+            return;
+        }
+        match self.ext_handles.get(&ext.id) {
+            Some(handle) => {
+                webview::remove_extension(self.hwnd, handle, &ext.id);
+                self.ext_status = format!("Menghapus \u{201c}{}\u{201d}\u{2026}", ext.name);
+            }
+            None => {
+                self.ext_status = "Handle ekstensi belum dimuat; muat ulang daftar dulu".into();
+            }
+        }
+        self.invalidate();
+    }
+
+    /// Alur pasang .crx: pilih berkas -> verifikasi CRX3+manifest core ->
+    /// dialog izin -> ekstrak aman ke data dir -> AddBrowserExtension.
+    fn install_crx_flow(&mut self) {
+        let Some(path) = pick_crx_file(self.hwnd) else {
+            return;
+        };
+        let bytes = match std::fs::read(&path) {
+            Ok(b) => b,
+            Err(e) => {
+                self.browser.status = Some(format!("Berkas CRX tidak terbaca: {e}"));
+                self.invalidate();
+                return;
+            }
+        };
+        let (plan, crx) = match extensions::plan_from_crx(&bytes) {
+            Ok(v) => v,
+            Err(e) => {
+                message_dialog(self.hwnd, "Ekstensi ditolak", &e);
+                self.ext_status = e;
+                self.invalidate();
+                return;
+            }
+        };
+        let source = format!("berkas {}", path.display());
+        if !confirm_dialog(self.hwnd, "Izin ekstensi", &plan.dialog_text(&source)) {
+            self.ext_status = "Pemasangan dibatalkan pengguna".into();
+            self.invalidate();
+            return;
+        }
+        // Ekstrak ke folder khusus per ID+versi; path tiap berkas sudah
+        // divalidasi ZIP core dan diperiksa ulang di sini.
+        let dest = self
+            .data_dir
+            .join("extensions")
+            .join(format!("{}-{}", crx.id, plan.version));
+        if let Err(e) = extensions::extract_crx(&dest, &crx) {
+            message_dialog(self.hwnd, "Ekstensi gagal diekstrak", &e);
+            self.ext_status = e;
+            self.invalidate();
+            return;
+        }
+        self.queue_install(dest);
+    }
+
+    /// Alur pasang folder unpacked: pilih folder -> baca manifest.json ->
+    /// validator core -> dialog izin -> AddBrowserExtension(folder).
+    fn install_folder_flow(&mut self) {
+        let Some(folder) = pick_folder(self.hwnd, "Pilih folder ekstensi (berisi manifest.json)")
+        else {
+            return;
+        };
+        let manifest_path = PathBuf::from(&folder).join("manifest.json");
+        let text = match std::fs::read_to_string(&manifest_path) {
+            Ok(t) => t,
+            Err(e) => {
+                let msg = format!("manifest.json tidak ditemukan/terbaca di folder itu: {e}");
+                message_dialog(self.hwnd, "Folder bukan ekstensi", &msg);
+                self.ext_status = msg;
+                self.invalidate();
+                return;
+            }
+        };
+        let plan = match extensions::plan_from_manifest_text(&text) {
+            Ok(p) => p,
+            Err(e) => {
+                message_dialog(self.hwnd, "Ekstensi ditolak", &e);
+                self.ext_status = e;
+                self.invalidate();
+                return;
+            }
+        };
+        let source = format!("folder {folder}");
+        if !confirm_dialog(self.hwnd, "Izin ekstensi", &plan.dialog_text(&source)) {
+            self.ext_status = "Pemasangan dibatalkan pengguna".into();
+            self.invalidate();
+            return;
+        }
+        self.queue_install(PathBuf::from(folder));
+    }
+
+    fn queue_install(&mut self, folder: PathBuf) {
+        self.ext_pending_install = Some(folder);
+        self.ext_wanted = true;
+        self.ensure_extension_host();
+    }
+
+    /// Catat diagnostik mesin/ekstensi ke data dir agar kegagalan runtime
+    /// (mis. WebView2 tidak ada di Wine) punya bukti persis, bukan tebakan.
+    pub fn log_line(&self, line: &str) {
+        use std::io::Write;
+        let _ = std::fs::create_dir_all(&self.data_dir);
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(self.data_dir.join("ompong.log"))
+        {
+            let _ = writeln!(f, "{line}");
+        }
+    }
+
     pub fn save_settings(&self) {
         let _ = std::fs::create_dir_all(&self.data_dir);
         let _ = std::fs::write(
@@ -769,6 +1101,13 @@ impl App {
         for (_, engine) in self.engines.drain() {
             webview::close(engine);
         }
+        if let Some((controller, _)) = self.ext_host.take() {
+            // SAFETY: controller host ditutup sekali saat shutdown.
+            unsafe {
+                let _ = controller.SetIsVisible(false);
+                let _ = controller.Close();
+            }
+        }
     }
 }
 
@@ -797,8 +1136,8 @@ fn edit_text(hwnd: HWND) -> String {
     }
 }
 
-fn pick_folder(owner: HWND) -> Option<String> {
-    let title = wide("Pilih folder unduhan Ompong");
+fn pick_folder(owner: HWND, title_text: &str) -> Option<String> {
+    let title = wide(title_text);
     let info = BROWSEINFOW {
         hwndOwner: owner,
         lpszTitle: PCWSTR(title.as_ptr()),
@@ -821,6 +1160,72 @@ fn pick_folder(owner: HWND) -> Option<String> {
         let end = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
         Some(String::from_utf16_lossy(&buf[..end]))
     }
+}
+
+/// Dialog Ya/Tidak dengan bawaan "Tidak" (Enter tidak memasang apa pun).
+fn confirm_dialog(owner: HWND, title: &str, text: &str) -> bool {
+    let title_w = wide(title);
+    let text_w = wide(text);
+    // SAFETY: string UTF-16 NUL-terminated hidup selama panggilan modal.
+    let result = unsafe {
+        MessageBoxW(
+            Some(owner),
+            PCWSTR(text_w.as_ptr()),
+            PCWSTR(title_w.as_ptr()),
+            MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+        )
+    };
+    result == IDYES
+}
+
+fn message_dialog(owner: HWND, title: &str, text: &str) {
+    let title_w = wide(title);
+    let text_w = wide(text);
+    // SAFETY: seperti confirm_dialog.
+    unsafe {
+        let _ = MessageBoxW(
+            Some(owner),
+            PCWSTR(text_w.as_ptr()),
+            PCWSTR(title_w.as_ptr()),
+            MB_OK | MB_ICONINFORMATION,
+        );
+    }
+}
+
+/// Pemilih berkas .crx bawaan Windows.
+fn pick_crx_file(owner: HWND) -> Option<PathBuf> {
+    // Filter berpasangan label/pola, diakhiri NUL ganda.
+    let filter: Vec<u16> = "Ekstensi Chrome (*.crx)\0*.crx\0Semua berkas (*.*)\0*.*\0\0"
+        .encode_utf16()
+        .collect();
+    let title = wide("Pilih berkas ekstensi .crx");
+    let mut file = vec![0u16; 1024];
+    let mut ofn = OPENFILENAMEW {
+        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: owner,
+        lpstrFilter: PCWSTR(filter.as_ptr()),
+        nFilterIndex: 1,
+        lpstrFile: windows::core::PWSTR(file.as_mut_ptr()),
+        nMaxFile: file.len() as u32,
+        lpstrTitle: PCWSTR(title.as_ptr()),
+        Flags: OFN_EXPLORER
+            | OFN_FILEMUSTEXIST
+            | OFN_PATHMUSTEXIST
+            | OFN_HIDEREADONLY
+            | OFN_NOCHANGEDIR,
+        ..Default::default()
+    };
+    // SAFETY: semua buffer hidup selama panggilan modal; lpstrFile menunjuk
+    // buffer file yang cukup besar dan diisi path NUL-terminated oleh dialog.
+    let ok = unsafe { GetOpenFileNameW(&mut ofn).as_bool() };
+    if !ok {
+        return None;
+    }
+    let end = file.iter().position(|c| *c == 0).unwrap_or(file.len());
+    if end == 0 {
+        return None;
+    }
+    Some(PathBuf::from(String::from_utf16_lossy(&file[..end])))
 }
 
 pub(crate) fn open_in_explorer(path: &str) {
@@ -1019,6 +1424,16 @@ pub fn run() -> Result<(), String> {
         }),
         download_ops: HashMap::new(),
         settings_section: 0,
+        extensions: Vec::new(),
+        ext_handles: HashMap::new(),
+        ext_offset: 0,
+        ext_status: "Belum dimuat — buka bagian ini untuk memuat daftar dari profil WebView2"
+            .into(),
+        ext_wanted: false,
+        ext_host: None,
+        ext_host_pending: false,
+        ext_pending_install: None,
+        search_placeholder: false,
         edit_font: HFONT(std::ptr::null_mut()),
         edit_font_scale: 0.0,
         shell_mb: shell_memory_mb(),
@@ -1045,6 +1460,19 @@ pub fn run() -> Result<(), String> {
     with_app(hwnd, |app| {
         app.sync_children(true);
         app.focus_search_or_addr();
+        // Argumen baris perintah (URL/path lokal) dibuka seperti ketikan
+        // pengguna; tanpa argumen beranda native tampil, mesin tetap lazy.
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        if let Some(input) = model::startup_input(&args) {
+            if input.eq_ignore_ascii_case("ompong://ekstensi") {
+                app.settings_section = 1;
+                app.ext_wanted = true;
+                app.navigate_input(&input);
+                app.ensure_extension_host();
+            } else {
+                app.navigate_input(&input);
+            }
+        }
     });
 
     let mut msg = MSG::default();
@@ -1087,6 +1515,19 @@ extern "system" fn edit_subclass(
     _uid: usize,
     refdata: usize,
 ) -> LRESULT {
+    if refdata == 1 && (msg == WM_SETFOCUS || msg == WM_KILLFOCUS) {
+        // SAFETY: parent jendela utama; PostMessage asinkron.
+        unsafe {
+            if let Ok(parent) = GetParent(hwnd) {
+                let _ = PostMessageW(
+                    Some(parent),
+                    WM_EDIT,
+                    WPARAM(if msg == WM_SETFOCUS { 4 } else { 5 }),
+                    LPARAM(refdata as isize),
+                );
+            }
+        }
+    }
     if msg == WM_KEYDOWN {
         let vk = wparam.0 as u32;
         // SAFETY: GetKeyState tanpa prasyarat di thread UI.
@@ -1166,6 +1607,20 @@ pub(crate) fn handle_shortcut(app: &mut App, vk: u32, ctrl: bool, shift: bool, a
                 return false;
             }
         }
+        // PageUp/PageDown menggulir daftar ekstensi (6 baris tampil).
+        (0x21, false, false, false) | (0x22, false, false, false)
+            if app.browser.active_tab().view == View::Settings
+                && app.settings_section == 1
+                && app.extensions.len() > 6 =>
+        {
+            let max_off = app.extensions.len() - 6;
+            app.ext_offset = if vk == 0x22 {
+                (app.ext_offset + 6).min(max_off)
+            } else {
+                app.ext_offset.saturating_sub(6)
+            };
+            app.invalidate();
+        }
         _ => return false,
     }
     true
@@ -1189,6 +1644,7 @@ fn show_menu(app: &mut App) {
             add(MENU_NEW_TAB, "Tab baru\tCtrl+T");
             add(MENU_PRIVATE, "Tab privat baru\tCtrl+Shift+N");
             add(MENU_SETTINGS, "Pengaturan");
+            add(MENU_EXTENSIONS, "Ekstensi");
             add(MENU_DOWNLOADS, "Unduhan\tCtrl+J");
             add(
                 MENU_BOOKMARKS,
@@ -1247,7 +1703,9 @@ fn on_click(app: &mut App, px: i32, py: i32) {
         }
         Hit::Extensions => {
             app.settings_section = 1;
+            app.ext_wanted = true;
             app.navigate_input("ompong://pengaturan");
+            app.ensure_extension_host();
         }
         Hit::MemoryPill => {
             app.settings_section = 2;
@@ -1310,6 +1768,10 @@ fn on_content_click(app: &mut App, c: &Chrome, lx: i32, ly: i32) {
                 );
                 if r.contains(lx, ly) {
                     app.settings_section = i;
+                    if i == 1 {
+                        app.ext_wanted = true;
+                        app.ensure_extension_host();
+                    }
                     app.invalidate();
                     return;
                 }
@@ -1319,6 +1781,13 @@ fn on_content_click(app: &mut App, c: &Chrome, lx: i32, ly: i32) {
             for (i, r) in rows.iter().enumerate() {
                 if r.contains(lx, ly) {
                     if let Some(action) = actions.get(i) {
+                        if let SettingAction::ExtensionItem(ext_index) = action {
+                            let (_, delete) = layout::extension_row_buttons(*r);
+                            if delete.contains(lx, ly) {
+                                app.remove_extension(*ext_index);
+                                return;
+                            }
+                        }
                         app.apply_setting(*action);
                     }
                     return;
@@ -1513,6 +1982,25 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
             });
             return LRESULT(0);
         }
+        WM_MOUSEWHEEL => {
+            // Gulir daftar ekstensi di Pengaturan bagian Ekstensi.
+            let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
+            with_app(hwnd, |app| {
+                if app.browser.active_tab().view == View::Settings
+                    && app.settings_section == 1
+                    && app.extensions.len() > 6
+                {
+                    let max_off = app.extensions.len() - 6;
+                    app.ext_offset = if delta < 0 {
+                        (app.ext_offset + 1).min(max_off)
+                    } else {
+                        app.ext_offset.saturating_sub(1)
+                    };
+                    app.invalidate();
+                }
+            });
+            return LRESULT(0);
+        }
         WM_LBUTTONDOWN => {
             let x = (lparam.0 & 0xFFFF) as i16 as i32;
             let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
@@ -1565,6 +2053,12 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                     MENU_NEW_TAB => app.new_tab(false),
                     MENU_PRIVATE => app.new_tab(true),
                     MENU_SETTINGS => app.navigate_input("ompong://pengaturan"),
+                    MENU_EXTENSIONS => {
+                        app.settings_section = 1;
+                        app.ext_wanted = true;
+                        app.navigate_input("ompong://pengaturan");
+                        app.ensure_extension_host();
+                    }
                     MENU_DOWNLOADS => app.navigate_input("ompong://unduhan"),
                     MENU_BOOKMARKS => app.apply_setting(SettingAction::BookmarkBar),
                     MENU_QUIT => {
@@ -1591,10 +2085,13 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                     app.navigate_input(&text);
                 }
                 2 => {
-                    let text = edit_text(app.search_edit);
-                    set_edit_text(app.search_edit, "");
-                    app.navigate_input(&text);
+                    if !app.search_placeholder {
+                        let text = edit_text(app.search_edit);
+                        set_edit_text(app.search_edit, "");
+                        app.navigate_input(&text);
+                    }
                 }
+                4 | 5 => app.refresh_search_placeholder(),
                 3 => {
                     let _ = handle_shortcut(app, VK_ESCAPE.0 as u32, false, false, false);
                 }
@@ -1621,11 +2118,21 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                 let hdc = windows::Win32::Graphics::Gdi::HDC(wparam.0 as *mut _);
                 let is_search = GetDlgCtrlID(HWND(lparam.0 as *mut _)) == 2002;
                 let bg = if is_search {
-                    Rgb::hex(0x100D1C)
+                    Rgb::hex(0x12202B)
                 } else {
                     theme::ADDR_BG
                 };
-                let _ = SetTextColor(hdc, COLORREF(theme::TEXT.colorref()));
+                // Placeholder search redup seperti mockup; ketikan pengguna
+                // tetap terang. Keadaan dibaca dari App tanpa meminjam
+                // mutabel (paint bisa bersarang di dalam handler lain).
+                let placeholder =
+                    is_search && with_app(hwnd, |app| app.search_placeholder).unwrap_or(false);
+                let fg = if placeholder {
+                    theme::MUTED
+                } else {
+                    theme::TEXT
+                };
+                let _ = SetTextColor(hdc, COLORREF(fg.colorref()));
                 let _ = SetBkColor(hdc, COLORREF(bg.colorref()));
                 static BRUSH_ADDR: std::sync::OnceLock<isize> = std::sync::OnceLock::new();
                 static BRUSH_SEARCH: std::sync::OnceLock<isize> = std::sync::OnceLock::new();
