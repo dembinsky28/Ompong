@@ -5,6 +5,7 @@
 //!
 //! `unsafe` hanya untuk panggilan GDI; setiap blok didahului SAFETY.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 
 use ompong_core::tabs::TabState;
@@ -15,6 +16,7 @@ use windows::Win32::System::SystemInformation::GetLocalTime;
 use super::{download_rows, resume_button, App, SETTINGS_SECTIONS};
 use crate::layout::{self, Hit, Rect};
 use crate::model::{self, DownloadState, View};
+use crate::scene;
 use crate::theme::{self, Rgb};
 
 struct Painter {
@@ -64,6 +66,49 @@ impl Painter {
             let _ = DeleteObject(HGDIOBJ(pen.0));
         }
     }
+    /// Isi rect fisik dengan gradien horizontal multi-stop lewat
+    /// GradientFill GDI (interpolasi per-piksel, tanpa pita strip).
+    fn gradient_fill(&mut self, rc: RECT, stops: &[Rgb]) {
+        if stops.len() < 2 {
+            return;
+        }
+        let seg_w = (rc.right - rc.left) as f32 / (stops.len() - 1) as f32;
+        for i in 0..stops.len() - 1 {
+            let x0 = rc.left + (seg_w * i as f32).round() as i32;
+            let x1 = if i + 2 == stops.len() {
+                rc.right
+            } else {
+                rc.left + (seg_w * (i + 1) as f32).round() as i32 + 1
+            };
+            let vertex = |x: i32, y: i32, c: Rgb| TRIVERTEX {
+                x,
+                y,
+                Red: (c.0 as u16) << 8,
+                Green: (c.1 as u16) << 8,
+                Blue: (c.2 as u16) << 8,
+                Alpha: 0xFF00,
+            };
+            let verts = [
+                vertex(x0, rc.top, stops[i]),
+                vertex(x1, rc.bottom, stops[i + 1]),
+            ];
+            let mesh = GRADIENT_RECT {
+                UpperLeft: 0,
+                LowerRight: 1,
+            };
+            // SAFETY: verts/mesh hidup selama panggilan; klip (bila ada)
+            // dipasang pemanggil dan dipulihkan sesudahnya.
+            unsafe {
+                let _ = GradientFill(
+                    self.hdc,
+                    &verts,
+                    &mesh as *const GRADIENT_RECT as *const core::ffi::c_void,
+                    1,
+                    GRADIENT_FILL_RECT_H,
+                );
+            }
+        }
+    }
     /// Pill dengan bingkai gradien merek (address/search mockup v2).
     fn gradient_pill(&mut self, r: Rect, inner: Rgb) {
         let rc = self.rect(r);
@@ -73,21 +118,7 @@ impl Painter {
             let d = rc.bottom - rc.top;
             let rgn = CreateRoundRectRgn(rc.left, rc.top, rc.right + 1, rc.bottom + 1, d, d);
             SelectClipRgn(self.hdc, Some(rgn));
-            let strips = 48;
-            for i in 0..strips {
-                let x0 = rc.left + (rc.right - rc.left) * i / strips;
-                let x1 = rc.left + (rc.right - rc.left) * (i + 1) / strips + 1;
-                let color = theme::gradient_at(i as f32 / (strips - 1) as f32);
-                let brush = CreateSolidBrush(COLORREF(color.colorref()));
-                let strip = RECT {
-                    left: x0,
-                    top: rc.top,
-                    right: x1,
-                    bottom: rc.bottom,
-                };
-                FillRect(self.hdc, &strip, brush);
-                let _ = DeleteObject(HGDIOBJ(brush.0));
-            }
+            self.gradient_fill(rc, &theme::GRADIENT);
             SelectClipRgn(self.hdc, None);
             let _ = DeleteObject(HGDIOBJ(rgn.0));
         }
@@ -259,14 +290,172 @@ impl Painter {
     }
     /// Logo Ompong: cincin gradien bercelah di kanan-atas.
     fn logo(&mut self, cx: i32, cy: i32, r: i32) {
-        let width = (r / 3).max(2);
+        // Cincin gradien bercelah kanan-atas; lebar gores cukup ramping
+        // agar celah tetap terlihat pada ukuran kecil.
+        let width = (r * 2 / 7).max(2);
         for i in 0..40 {
-            let a0 = 55.0 + i as f32 * 8.0;
-            if a0 > 360.0 + 20.0 {
+            let a0 = 58.0 + i as f32 * 8.6;
+            if a0 > 360.0 + 16.0 {
                 break;
             }
             let color = theme::gradient_at(i as f32 / 40.0);
-            self.arc(cx, cy, r, a0, a0 + 8.5, color, width);
+            self.arc(cx, cy, r, a0, a0 + 8.8, color, width);
+        }
+    }
+    /// Lingkaran terisi gradien merek horizontal (tombol cari beranda).
+    fn gradient_circle(&mut self, cx: i32, cy: i32, r: i32) {
+        let rc = RECT {
+            left: self.s(cx - r),
+            top: self.s(cy - r),
+            right: self.s(cx + r),
+            bottom: self.s(cy + r),
+        };
+        // SAFETY: region elips klip dibuat-dipakai-dihapus; klip dipulihkan
+        // sebelum region dihapus, seperti gradient_pill.
+        unsafe {
+            let rgn = CreateEllipticRgn(rc.left, rc.top, rc.right + 1, rc.bottom + 1);
+            SelectClipRgn(self.hdc, Some(rgn));
+            self.gradient_fill(rc, &theme::GRADIENT);
+            SelectClipRgn(self.hdc, None);
+            let _ = DeleteObject(HGDIOBJ(rgn.0));
+        }
+    }
+    /// Ubin membulat bergradasi vertikal dua warna (tile shortcut/bookmark).
+    fn gradient_tile(&mut self, r: Rect, radius: i32, top: Rgb, bottom: Rgb) {
+        let rc = self.rect(r);
+        // SAFETY: klip round-rect dibuat-dipakai-dihapus seperti di atas.
+        unsafe {
+            let d = self.s(radius * 2);
+            let rgn = CreateRoundRectRgn(rc.left, rc.top, rc.right + 1, rc.bottom + 1, d, d);
+            SelectClipRgn(self.hdc, Some(rgn));
+            let rows = (rc.bottom - rc.top).max(1);
+            for i in 0..rows {
+                let color = top.lerp(bottom, i as f32 / rows.max(1) as f32);
+                let brush = CreateSolidBrush(COLORREF(color.colorref()));
+                let strip = RECT {
+                    left: rc.left,
+                    top: rc.top + i,
+                    right: rc.right,
+                    bottom: rc.top + i + 1,
+                };
+                FillRect(self.hdc, &strip, brush);
+                let _ = DeleteObject(HGDIOBJ(brush.0));
+            }
+            SelectClipRgn(self.hdc, None);
+            let _ = DeleteObject(HGDIOBJ(rgn.0));
+        }
+    }
+    /// Logo tile shortcut/bookmark: tanda khas tiap layanan, bukan huruf
+    /// polos di atas kotak datar. Digambar vektor sederhana (bukan aset
+    /// merek) agar rapi pada ukuran kecil maupun besar.
+    fn tile_logo(&mut self, name: &str, r: Rect) {
+        let cx = r.x + r.w / 2;
+        let cy = r.y + r.h / 2;
+        let u = r.w.min(r.h) / 2;
+        match name {
+            "YouTube" => {
+                self.gradient_tile(r, r.w / 4, Rgb::hex(0x8B5CF6), Rgb::hex(0x6D28D9));
+                // Tombol putar: segitiga putih di tengah.
+                let t = (u / 2).max(3);
+                self.polygon(
+                    &[(cx - t / 2, cy - t), (cx - t / 2, cy + t), (cx + t, cy)],
+                    theme::TEXT,
+                );
+            }
+            "Google" => {
+                self.gradient_tile(r, r.w / 4, Rgb::hex(0x4F7CF0), Rgb::hex(0x3B4FD8));
+                self.text(
+                    r,
+                    "G",
+                    (r.h * 62 / 100).max(10),
+                    700,
+                    theme::TEXT,
+                    DT_CENTER.0,
+                );
+                // Aksen empat warna di sudut bawah ubin.
+                let cols = [0xEA4335, 0xFBBC05, 0x34A853, 0x4285F4];
+                let seg = (r.w / 5).max(2);
+                for (i, c) in cols.iter().enumerate() {
+                    self.fill(
+                        Rect::new(r.x + 3 + i as i32 * seg, r.bottom() - 4, seg - 1, 2),
+                        Rgb::hex(*c),
+                    );
+                }
+            }
+            "Wikipedia" => {
+                self.gradient_tile(r, r.w / 4, Rgb::hex(0xF0644A), Rgb::hex(0xD63A2A));
+                self.text(
+                    r,
+                    "W",
+                    (r.h * 58 / 100).max(10),
+                    700,
+                    theme::TEXT,
+                    DT_CENTER.0,
+                );
+            }
+            "Drive" => {
+                self.gradient_tile(r, r.w / 4, Rgb::hex(0x2E9BE8), Rgb::hex(0x1B6FD0));
+                // Segitiga Drive tiga warna disederhanakan.
+                let t = (u * 3 / 5).max(4);
+                self.polygon(
+                    &[(cx, cy - t), (cx - t, cy + t), (cx + t, cy + t)],
+                    Rgb::hex(0xFFCF63),
+                );
+                self.polygon(
+                    &[(cx, cy - t), (cx + t, cy + t), (cx + t / 3, cy + t)],
+                    Rgb::hex(0x34A853),
+                );
+            }
+            "GitHub" => {
+                self.gradient_tile(r, r.w / 4, Rgb::hex(0x1FA37A), Rgb::hex(0x0E7A5C));
+                // Kepala kucing sederhana: lingkaran + dua telinga.
+                let hr = (u * 3 / 5).max(4);
+                self.polygon(
+                    &[
+                        (cx - hr, cy - hr / 2),
+                        (cx - hr, cy - hr - 2),
+                        (cx - hr / 3, cy - hr / 2),
+                    ],
+                    theme::TEXT,
+                );
+                self.polygon(
+                    &[
+                        (cx + hr, cy - hr / 2),
+                        (cx + hr, cy - hr - 2),
+                        (cx + hr / 3, cy - hr / 2),
+                    ],
+                    theme::TEXT,
+                );
+                self.circle(cx, cy, hr, Some(theme::TEXT), theme::TEXT, 1);
+                self.circle(
+                    cx - hr / 3,
+                    cy - 1,
+                    1,
+                    Some(Rgb::hex(0x0E7A5C)),
+                    Rgb::hex(0x0E7A5C),
+                    1,
+                );
+                self.circle(
+                    cx + hr / 3,
+                    cy - 1,
+                    1,
+                    Some(Rgb::hex(0x0E7A5C)),
+                    Rgb::hex(0x0E7A5C),
+                    1,
+                );
+            }
+            _ => {
+                let initial = name.chars().next().unwrap_or('O').to_string();
+                self.gradient_tile(r, r.w / 4, theme::PANEL2, theme::PANEL);
+                self.text(
+                    r,
+                    &initial,
+                    (r.h * 58 / 100).max(10),
+                    700,
+                    theme::TEXT,
+                    DT_CENTER.0,
+                );
+            }
         }
     }
     fn icon(&mut self, kind: &str, r: Rect, color: Rgb) {
@@ -310,31 +499,51 @@ impl Painter {
                 );
             }
             "shield" => {
+                // Perisai terisi (bukan garis tipis) agar terbaca pada
+                // ukuran toolbar 24px, dengan centang kontras di tengah.
+                let body = [
+                    (cx, cy - u),
+                    (cx + u - 1, cy - u + 4),
+                    (cx + u - 1, cy + 1),
+                    (cx + u - 4, cy + u - 5),
+                    (cx, cy + u),
+                    (cx - u + 4, cy + u - 5),
+                    (cx - u + 1, cy + 1),
+                    (cx - u + 1, cy - u + 4),
+                ];
+                self.polygon(&body, color);
+                // Sorotan separuh kiri: kesan permukaan, bukan bidang datar.
                 self.polygon(
                     &[
-                        (cx, cy - u),
-                        (cx + u - 1, cy - u + 4),
-                        (cx + u - 1, cy + 2),
-                        (cx, cy + u),
-                        (cx - u + 1, cy + 2),
-                        (cx - u + 1, cy - u + 4),
+                        (cx, cy - u + 2),
+                        (cx - u + 3, cy - u + 5),
+                        (cx - u + 3, cy + 1),
+                        (cx, cy + u - 3),
                     ],
-                    color.lerp(theme::PANEL, 0.55),
+                    color.lerp(theme::TEXT, 0.22),
                 );
                 self.polyline(
-                    &[(cx - 4, cy), (cx - 1, cy + 4), (cx + 5, cy - 4)],
-                    theme::TEAL,
-                    2,
+                    &[(cx - 5, cy - 1), (cx - 1, cy + 4), (cx + 6, cy - 5)],
+                    Rgb::hex(0x06231C),
+                    3,
                 );
             }
             "puzzle" => {
-                self.round(
-                    Rect::new(cx - u + 2, cy - u + 4, 2 * u - 4, 2 * u - 4),
-                    4,
+                // Potongan puzzle: badan + knob atas + knob kanan + lekuk
+                // bawah + lubang tengah, siluet terbaca di ukuran toolbar.
+                let body = Rect::new(cx - u + 3, cy - u + 7, 2 * u - 8, 2 * u - 9);
+                self.round(body, 3, color, Some(theme::PANEL2));
+                self.circle(cx - 3, cy - u + 6, 5, Some(color), theme::PANEL2, 1);
+                self.circle(body.right() - 1, cy + 1, 4, Some(color), theme::PANEL2, 1);
+                self.circle(
+                    cx - 2,
+                    body.bottom() - 1,
+                    5,
+                    Some(theme::PANEL2),
                     theme::PANEL2,
-                    Some(color),
+                    1,
                 );
-                self.circle(cx, cy - u + 3, 4, Some(theme::PANEL2), color, 2);
+                self.circle(cx - 3, cy + 1, 2, Some(theme::PANEL2), theme::PANEL2, 1);
             }
             "gauge" => {
                 self.arc(cx, cy + 2, u, 0.0, 180.0, color, 2);
@@ -346,8 +555,17 @@ impl Painter {
                 self.arc(cx + u / 2, cy - 2, u - 3, 80.0, 280.0, color, 2);
             }
             "search" => {
-                self.circle(cx - 2, cy - 2, u - 3, None, color, 2);
-                self.line(cx + u - 6, cy + u - 6, cx + u, cy + u, color, 2);
+                // Kaca pembesar proporsional di semua ukuran: lensa
+                // besar di kiri-atas, gagang pendek 45 derajat mulai
+                // tepat di tepi lensa (rumus lama membuat lensa mungil
+                // dan gagang panjang miring aneh di address bar 20px).
+                let r = (u * 3 / 5).max(3);
+                let lx = cx - u / 4;
+                let ly = cy - u / 4;
+                let width = if u >= 9 { 3 } else { 2 };
+                self.circle(lx, ly, r, None, color, width);
+                let edge = (r as f32 * 0.707) as i32;
+                self.line(lx + edge, ly + edge, cx + u - 1, cy + u - 1, color, width);
             }
             "lock" => {
                 self.round(
@@ -489,12 +707,12 @@ fn draw_all(app: &App, p: &mut Painter) {
         draw_shield_panel(app, p, &c);
     }
     if let Some(status) = &app.browser.status {
-        let r = Rect::new(
-            16,
-            lh - 52,
-            (status.chars().count() as i32 * 8 + 36).min(lw - 32),
-            38,
-        );
+        // Toast di tengah-bawah, bukan kiri-bawah: tidak menutupi kaki
+        // sidebar pengaturan maupun pill Tab privat/Wallpaper beranda.
+        // Lebar dijepit menyisakan ruang kedua sudut itu.
+        let max_w = (lw - 368).max(220);
+        let w = (status.chars().count() as i32 * 8 + 36).min(max_w);
+        let r = Rect::new((lw - w) / 2, lh - 54, w, 38);
         p.round(r, 19, theme::PANEL2, Some(theme::LINE));
         p.text(r.inset(16, 0), status, 13, 600, theme::TEXT, DT_LEFT.0);
     }
@@ -584,6 +802,16 @@ fn draw_tabs(app: &App, p: &mut Painter, c: &layout::Chrome) {
     }
 }
 
+/// Badge angka di sudut kanan-atas ikon toolbar; lebar mengikuti
+/// jumlah digit teks badge ("0" sempit, "99+" lebih lebar).
+fn draw_badge(p: &mut Painter, anchor: Rect, count: usize) {
+    let text = crate::extensions::badge_text(count);
+    let w = 14 + text.len() as i32 * 7;
+    let badge = Rect::new(anchor.right() - w + 8, anchor.y - 6, w, 16);
+    p.round(badge, 8, theme::TEAL, None);
+    p.text(badge, &text, 10, 700, Rgb::hex(0x06231C), DT_CENTER.0);
+}
+
 fn draw_toolbar(app: &App, p: &mut Painter, c: &layout::Chrome) {
     let tab = app.browser.active_tab();
     let nav = [
@@ -624,32 +852,26 @@ fn draw_toolbar(app: &App, p: &mut Painter, c: &layout::Chrome) {
     );
     p.icon(
         "shield",
-        c.shield.inset(4, 4),
+        c.shield.inset(3, 3),
         if app.browser.settings.shield_enabled {
             theme::TEAL
         } else {
             theme::DIM
         },
     );
-    let blocked = app.shared.counters.borrow().stats(tab.id()).total();
-    if blocked > 0 {
-        let badge = Rect::new(c.shield.right() - 14, c.shield.y - 6, 22, 16);
-        p.round(badge, 8, theme::TEAL, None);
-        p.text(
-            badge,
-            &blocked.to_string(),
-            10,
-            700,
-            Rgb::hex(0x06231C),
-            DT_CENTER.0,
-        );
-    }
-    // Ikon ekstensi.
-    if app.hover == Hit::Extensions {
-        p.round(c.extensions, 9, theme::HOVER, None);
-    }
-    p.round(c.extensions, 9, theme::PANEL2, Some(theme::LINE));
-    p.icon("puzzle", c.extensions.inset(4, 4), theme::MUTED);
+    // Badge angka selalu tampil (termasuk 0) seperti mockup v2, agar
+    // hitungan Shield/ekstensi terbaca tanpa membuka panel.
+    let blocked = app.shared.counters.borrow().stats(tab.id()).total() as usize;
+    draw_badge(p, c.shield, blocked);
+    // Ikon ekstensi: puzzle teal terisi + badge jumlah terpasang.
+    let ext_bg = if app.hover == Hit::Extensions {
+        theme::HOVER
+    } else {
+        theme::PANEL2
+    };
+    p.round(c.extensions, 9, ext_bg, Some(theme::LINE));
+    p.icon("puzzle", c.extensions.inset(3, 3), theme::TEAL);
+    draw_badge(p, c.extensions, app.extensions.len());
     // Memory pill.
     p.round(c.memory_pill, 19, theme::PANEL, Some(theme::LINE));
     p.icon(
@@ -679,25 +901,13 @@ fn draw_toolbar(app: &App, p: &mut Painter, c: &layout::Chrome) {
 fn draw_bookmarks(app: &App, p: &mut Painter, c: &layout::Chrome) {
     let _ = app;
     for (i, b) in model::BOOKMARKS.iter().enumerate() {
+        let _ = i;
         let r = c.bookmarks[i];
         if app.hover == Hit::Bookmark(i) {
             p.round(r, 8, theme::HOVER, None);
         }
         let tile = Rect::new(r.x + 4, r.y + 5, 18, 18);
-        p.round(
-            tile,
-            5,
-            theme::TILE_COLORS[i % theme::TILE_COLORS.len()],
-            None,
-        );
-        p.text(
-            tile,
-            &b.initial.to_string(),
-            11,
-            700,
-            theme::TEXT,
-            DT_CENTER.0,
-        );
+        p.tile_logo(b.name, tile);
         p.text(
             Rect::new(r.x + 28, r.y, r.w - 30, r.h),
             b.name,
@@ -717,101 +927,112 @@ fn draw_bookmarks(app: &App, p: &mut Painter, c: &layout::Chrome) {
     );
 }
 
+// Cache bitmap wallpaper: render scene murni sekali per ukuran/wallpaper,
+// lalu BitBlt. Tanpa cache, gradasi per-piksel digambar ulang tiap detik
+// oleh timer jam.
+thread_local! {
+    static WALLPAPER_CACHE: RefCell<Option<(i32, i32, usize, HBITMAP)>> =
+        const { RefCell::new(None) };
+}
+
+fn draw_wallpaper(p: &mut Painter, content: Rect, wallpaper_index: usize) {
+    let rc = p.rect(content);
+    let w = (rc.right - rc.left).max(1);
+    let h = (rc.bottom - rc.top).max(1);
+    WALLPAPER_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let stale = cache
+            .as_ref()
+            .is_none_or(|(cw, ch, idx, _)| *cw != w || *ch != h || *idx != wallpaper_index);
+        if stale {
+            if let Some((_, _, _, old)) = cache.take() {
+                // SAFETY: bitmap cache lama tidak sedang dipilih ke DC mana
+                // pun (DC blit dibuat sesaat dan dihapus di bawah).
+                unsafe {
+                    let _ = DeleteObject(HGDIOBJ(old.0));
+                }
+            }
+            let pixels = scene::render_wallpaper(w, h, wallpaper_index);
+            let info = BITMAPINFO {
+                bmiHeader: BITMAPINFOHEADER {
+                    biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                    biWidth: w,
+                    biHeight: -h, // top-down, sama dengan urutan scene
+                    biPlanes: 1,
+                    biBitCount: 32,
+                    biCompression: BI_RGB.0,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let mut bits: *mut std::ffi::c_void = std::ptr::null_mut();
+            // SAFETY: info valid selama panggilan; bits hasil menunjuk
+            // memori DIB sebesar w*h*4 byte yang dimiliki bitmap.
+            let bmp =
+                unsafe { CreateDIBSection(Some(p.hdc), &info, DIB_RGB_COLORS, &mut bits, None, 0) };
+            match bmp {
+                Ok(bmp) if !bits.is_null() => {
+                    // SAFETY: bits berukuran tepat pixels.len()*4 byte.
+                    unsafe {
+                        std::ptr::copy_nonoverlapping(
+                            pixels.as_ptr(),
+                            bits as *mut u32,
+                            pixels.len(),
+                        );
+                    }
+                    *cache = Some((w, h, wallpaper_index, bmp));
+                }
+                _ => {
+                    // DIB gagal (sumber daya habis): latar polos jujur,
+                    // bukan crash; percobaan berikutnya mengulang render.
+                    p.fill(content, theme::CHROME2);
+                    return;
+                }
+            }
+        }
+        if let Some((_, _, _, bmp)) = cache.as_ref() {
+            // SAFETY: DC memori dibuat, bitmap cache dipilih, di-blit ke
+            // area konten, objek lama dipulihkan, DC dihapus. Bitmap cache
+            // sendiri tetap hidup untuk paint berikutnya.
+            unsafe {
+                let mem = CreateCompatibleDC(Some(p.hdc));
+                let old = SelectObject(mem, HGDIOBJ(bmp.0));
+                let _ = BitBlt(p.hdc, rc.left, rc.top, w, h, Some(mem), 0, 0, SRCCOPY);
+                SelectObject(mem, old);
+                let _ = DeleteDC(mem);
+            }
+        }
+    });
+}
+
 fn draw_home(app: &App, p: &mut Painter, content: Rect) {
-    let w = theme::wallpaper(app.browser.settings.wallpaper);
-    let horizon = content.y + content.h * 3 / 4;
-    // Langit + laut berpita gradien.
-    let bands = 56;
-    for i in 0..bands {
-        let y0 = content.y + (horizon - content.y) * i / bands;
-        let y1 = content.y + (horizon - content.y) * (i + 1) / bands + 1;
-        p.fill(
-            Rect::new(content.x, y0, content.w, y1 - y0),
-            theme::sky_at(w, i as f32 / (bands - 1) as f32),
-        );
-    }
-    for i in 0..24 {
-        let y0 = horizon + (content.bottom() - horizon) * i / 24;
-        let y1 = horizon + (content.bottom() - horizon) * (i + 1) / 24 + 1;
-        p.fill(
-            Rect::new(content.x, y0, content.w, y1 - y0),
-            w.sea[0].lerp(w.sea[1], i as f32 / 23.0),
-        );
-    }
-    // Bintang deterministik.
-    let mut seed: u64 = 42;
-    let mut rand = move || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        (seed >> 33) as u32
-    };
-    for _ in 0..220 {
-        let x = content.x + (rand() % content.w.max(1) as u32) as i32;
-        let y = content.y + (rand() % ((horizon - content.y) * 2 / 3).max(1) as u32) as i32;
-        let bright = 120 + (rand() % 135) as u8;
-        p.fill(Rect::new(x, y, 2, 2), Rgb(bright, bright, bright));
-    }
-    // Bulan cincin bercelah (identitas logo) kanan-atas.
-    let moon_cx = content.right() - content.w / 6;
-    let moon_cy = content.y + content.h / 5;
-    for i in 0..36 {
-        let a = 55.0 + i as f32 * 8.5;
-        if a > 375.0 {
-            break;
-        }
-        p.arc(moon_cx, moon_cy, 52, a, a + 9.0, Rgb::hex(0xFFF3D6), 22);
-    }
-    // Pulau siluet kiri/kanan + kilau air.
-    p.polygon(
-        &[
-            (content.x, content.bottom()),
-            (content.x, horizon + 90),
-            (content.x + content.w / 5, horizon + 55),
-            (content.x + content.w * 2 / 5, horizon + 95),
-            (content.x + content.w / 2, content.bottom()),
-        ],
-        w.island,
-    );
-    p.polygon(
-        &[
-            (content.right() - content.w / 3, content.bottom()),
-            (content.right() - content.w / 5, horizon + 60),
-            (content.right() - content.w / 12, horizon + 80),
-            (content.right(), horizon + 120),
-            (content.right(), content.bottom()),
-        ],
-        w.island,
-    );
-    for i in 0..14 {
-        let y = horizon + 14 + i * 12;
-        if y >= content.bottom() - 8 {
-            break;
-        }
-        let len = 30 + i * 9;
-        let cx = moon_cx - 40 + ((i * 37) % 60) - 30;
-        p.line(
-            cx - len / 2,
-            y,
-            cx + len / 2,
-            y,
-            Rgb::hex(0xFFCF8F).lerp(w.sea[1], i as f32 / 18.0),
-            3,
-        );
-    }
+    // Wallpaper: gradasi ber-dither, bulan bercelah+glow, palem, perahu,
+    // pantulan air — dirender modul scene murni, di-cache sebagai DIB.
+    draw_wallpaper(p, content, app.browser.settings.wallpaper);
 
     let home = layout::home(content, model::shortcuts().len() + 1);
     // SAFETY: GetLocalTime mengembalikan SYSTEMTIME lokal, tanpa prasyarat.
     let now = unsafe { GetLocalTime() };
     let clock = format!("{:02}:{:02}", now.wHour, now.wMinute);
+    // Bayangan lembut jam/sapaan agar terbaca di atas langit terang.
+    p.text(
+        Rect::new(content.x, home.clock_y + 3, content.w, 120),
+        &clock,
+        104,
+        500,
+        Rgb::hex(0x1A1030),
+        DT_CENTER.0,
+    );
     p.text(
         Rect::new(content.x, home.clock_y, content.w, 120),
         &clock,
         104,
-        600,
+        500,
         theme::TEXT,
         DT_CENTER.0,
     );
     let greet = format!(
-        "{}  ·  {}",
+        "{}  \u{00b7}  {}",
         model::greeting(now.wHour as u32),
         model::date_line(
             now.wDayOfWeek as u32,
@@ -821,55 +1042,41 @@ fn draw_home(app: &App, p: &mut Painter, content: Rect) {
         )
     );
     p.text(
-        Rect::new(content.x, home.clock_y + 122, content.w, 30),
+        Rect::new(content.x, home.clock_y + 118, content.w, 30),
         &greet,
         17,
         600,
         theme::TEXT,
         DT_CENTER.0,
     );
-    // Search pill gradien + logo + tombol cari.
-    p.gradient_pill(home.search_pill, Rgb::hex(0x100D1C));
+    // Search pill gradien + logo + tombol cari lingkaran gradien penuh.
+    // Placeholder "Cari di web atau ketik alamat" adalah teks EDIT yang
+    // dikelola platform (lihat search_placeholder di mod.rs) agar tampil
+    // sama di Windows asli maupun Wine.
+    p.gradient_pill(home.search_pill, Rgb::hex(0x12202B));
     p.logo(home.search_pill.x + 34, home.search_pill.y + 31, 13);
-    let go = Rect::new(
-        home.search_pill.right() - 56,
-        home.search_pill.y + 7,
-        48,
-        48,
+    let go_cx = home.search_pill.right() - 32;
+    let go_cy = home.search_pill.y + 31;
+    p.gradient_circle(go_cx, go_cy, 24);
+    p.icon(
+        "search",
+        Rect::new(go_cx - 13, go_cy - 13, 26, 26),
+        Rgb::hex(0x0A2018),
     );
-    // Tombol lingkaran gradien: cincin segmen + ikon.
-    for i in 0..24 {
-        p.arc(
-            go.x + 24,
-            go.y + 24,
-            20,
-            i as f32 * 15.0,
-            i as f32 * 15.0 + 16.0,
-            theme::gradient_at(i as f32 / 23.0),
-            9,
-        );
-    }
-    p.icon("search", go.inset(12, 12), Rgb::hex(0x0A2018));
-    // Shortcut.
+    // Shortcut: tile gelap berbayang + logo berwarna + label.
     for (i, r) in home.shortcuts.iter().enumerate() {
         let tile = Rect::new(r.x, r.y, r.w, r.w);
-        p.round(tile, 23, Rgb::hex(0x161226), Some(theme::LINE));
+        // Bayangan jatuh lembut dua lapis.
+        p.round(
+            Rect::new(tile.x + 2, tile.y + 7, tile.w, tile.h),
+            23,
+            Rgb::hex(0x0D0A1E),
+            None,
+        );
+        p.round(tile, 23, Rgb::hex(0x1B1530), Some(theme::LINE));
         if let Some(b) = model::shortcuts().get(i) {
             let inner = Rect::new(r.x + 21, r.y + 21, 42, 42);
-            p.round(
-                inner,
-                12,
-                theme::TILE_COLORS[i % theme::TILE_COLORS.len()],
-                None,
-            );
-            p.text(
-                inner,
-                &b.initial.to_string(),
-                20,
-                700,
-                theme::TEXT,
-                DT_CENTER.0,
-            );
+            p.tile_logo(b.name, inner);
             p.text(
                 Rect::new(r.x - 8, tile.bottom() + 6, r.w + 16, 22),
                 b.name,
@@ -879,7 +1086,9 @@ fn draw_home(app: &App, p: &mut Painter, content: Rect) {
                 DT_CENTER.0,
             );
         } else {
-            p.icon("plus", tile.inset(26, 26), theme::MUTED);
+            let inner = Rect::new(r.x + 21, r.y + 21, 42, 42);
+            p.round(inner, 12, Rgb::hex(0x37314F), None);
+            p.icon("plus", inner.inset(10, 10), theme::TEXT);
             p.text(
                 Rect::new(r.x - 8, tile.bottom() + 6, r.w + 16, 22),
                 "Tambah",
@@ -909,7 +1118,7 @@ fn draw_home(app: &App, p: &mut Painter, content: Rect) {
     if app.browser.active_tab().private {
         p.text(
             Rect::new(content.x, content.y + 14, content.w, 24),
-            "Mode privat — riwayat & cookie sesi ini tidak disimpan",
+            "Mode privat \u{2014} riwayat & cookie sesi ini tidak disimpan",
             14,
             600,
             theme::LIME,
@@ -981,8 +1190,12 @@ fn draw_settings(app: &App, p: &mut Painter, content: Rect) {
         }
         p.icon(
             icons[i],
-            Rect::new(r.x + 14, r.y + 15, 20, 20),
-            theme::MUTED,
+            Rect::new(r.x + 13, r.y + 14, 22, 22),
+            if i == app.settings_section {
+                theme::TEAL
+            } else {
+                theme::MUTED
+            },
         );
         p.text(
             Rect::new(r.x + 46, r.y, r.w - 52, r.h),
@@ -1010,11 +1223,13 @@ fn draw_settings(app: &App, p: &mut Painter, content: Rect) {
         13,
         theme::MUTED2,
     );
-    // Hero gradien.
+    // Hero gradien: GradientFill GDI per segmen stop merek (interpolasi
+    // per-piksel oleh GDI), bukan strip FillRect yang ber-pita vertikal.
     let card_x = sidebar.right() + 30;
     let card_w = (content.right() - card_x - 26).max(280);
     let hero = Rect::new(card_x, content.y + 20, card_w, 150);
-    // SAFETY: klip round-rect untuk gradien hero, dipulihkan sesudahnya.
+    // SAFETY: klip round-rect untuk gradien hero, dipulihkan sesudahnya;
+    // vertex/mesh GradientFill hidup selama panggilan.
     unsafe {
         let rc = p.rect(hero);
         let rgn = CreateRoundRectRgn(
@@ -1026,16 +1241,25 @@ fn draw_settings(app: &App, p: &mut Painter, content: Rect) {
             p.s(40),
         );
         SelectClipRgn(p.hdc, Some(rgn));
-        for i in 0..48 {
-            let x0 = hero.x + hero.w * i / 48;
-            p.fill(
-                Rect::new(x0, hero.y, hero.w / 48 + 1, hero.h),
-                theme::gradient_at(i as f32 / 47.0).lerp(Rgb::hex(0x2456C8), 0.25),
-            );
-        }
+        let stops: Vec<Rgb> = theme::GRADIENT
+            .iter()
+            .map(|c| c.lerp(Rgb::hex(0x2456C8), 0.25))
+            .collect();
+        p.gradient_fill(rc, &stops);
         SelectClipRgn(p.hdc, None);
         let _ = DeleteObject(HGDIOBJ(rgn.0));
     }
+    // Watermark ikon bagian di kanan hero (mockup v2-settings).
+    let wm = theme::gradient_at(0.9).lerp(theme::TEXT, 0.45);
+    let wm_cx = hero.right() - 96;
+    let wm_cy = hero.y + hero.h / 2;
+    p.circle(wm_cx, wm_cy, 58, None, wm, 2);
+    p.circle(wm_cx, wm_cy, 42, None, wm, 2);
+    p.icon(
+        icons[app.settings_section],
+        Rect::new(wm_cx - 24, wm_cy - 24, 48, 48),
+        wm,
+    );
     p.text(
         Rect::new(hero.x + 38, hero.y + 30, hero.w - 76, 48),
         SETTINGS_SECTIONS[app.settings_section],
@@ -1046,7 +1270,7 @@ fn draw_settings(app: &App, p: &mut Painter, content: Rect) {
     );
     let subtitle = match app.settings_section {
         0 => "Wallpaper, bilah bookmark, dan tema gelap Ompong",
-        1 => "Pasang dari Chrome Web Store — host ekstensi dikerjakan terpisah",
+        1 => "Pasang berkas .crx terverifikasi atau folder unpacked — izin ditampilkan dulu",
         2 => "Tab governor: banyak tab, renderer hidup sedikit",
         3 => "Ompong Shield dan mode privat",
         4 => "Pencarian dan sesi",
@@ -1098,14 +1322,24 @@ fn draw_settings(app: &App, p: &mut Painter, content: Rect) {
                 1,
             );
         } else {
-            p.text(
-                Rect::new(r.right() - 120, r.y, 96, r.h),
-                "Ubah ›",
-                14,
-                600,
-                theme::TEAL,
-                DT_RIGHT.0,
-            );
+            // Label sesuai aksi baris (Pasang/Pilih/Buka/...), bukan
+            // "Ubah" untuk semua; baris info tanpa label aksi.
+            let label = super::setting_action_label(row.action);
+            if !label.is_empty() {
+                p.text(
+                    Rect::new(r.right() - 140, r.y, 116, r.h),
+                    label,
+                    14,
+                    600,
+                    theme::TEAL,
+                    DT_RIGHT.0,
+                );
+            }
+        }
+        if matches!(row.action, super::SettingAction::ExtensionItem(_)) {
+            let (_, delete) = layout::extension_row_buttons(r);
+            p.round(delete, 16, Rgb::hex(0x3A1F2E), Some(theme::DANGER));
+            p.text(delete, "Hapus", 13, 600, theme::DANGER, DT_CENTER.0);
         }
     }
 }
