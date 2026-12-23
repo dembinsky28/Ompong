@@ -6,14 +6,19 @@ lalu memeriksa: beranda/state, navigasi, back/forward/reload, klik+ketik
 input CDP, Shield (blokir iklan/pelacak, kosmetik, toggle per situs),
 bookmark, riwayat, pengaturan, tab privat (tidak tercatat), unduhan,
 ekstensi unpacked (content script, badge, storage, popup, pesan, toggle,
-hapus), normalisasi alamat/pencarian/HTTPS, persistensi restart, dan
-penolakan tanpa token. Keluar 0 bila semua lulus.
+hapus), keamanan ekstensi (traversal /ext/ + token per-ekstensi, regresi
+re-audit Seno temuan 1-2; isolated world: script halaman mencoba membaca
+token/__ompongBootstrap/__ompongDeliver/chrome.storage dari main world
+dan harus tidak menemukannya sementara content script tetap bekerja),
+normalisasi alamat/pencarian/HTTPS,
+persistensi restart, dan penolakan tanpa token. Keluar 0 bila semua lulus.
 
 Pakai: e2e.py [path-biner-ompong]   (default target/release/ompong)
 """
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -29,6 +34,29 @@ FIXTURE_EXT = os.path.join(os.path.dirname(__file__), "fixture-ext")
 RESULTS = []
 
 
+def raw_request(base, method, path, token=None, body=None):
+    """HTTP mentah agar path uji (mis. double-slash) tidak dinormalisasi klien."""
+    host, port = base.split("://")[1].split(":")
+    payload = json.dumps(body).encode() if body is not None else b""
+    lines = [f"{method} {path} HTTP/1.1", f"Host: {host}:{port}",
+             "Connection: close"]
+    if token:
+        lines.append(f"X-Ompong-Token: {token}")
+    if body is not None:
+        lines += ["Content-Type: application/json",
+                  f"Content-Length: {len(payload)}"]
+    with socket.create_connection((host, int(port)), timeout=10) as sock:
+        sock.sendall(("\r\n".join(lines) + "\r\n\r\n").encode() + payload)
+        data = b""
+        while True:
+            chunk = sock.recv(65536)
+            if not chunk:
+                break
+            data += chunk
+    head, _, resp_body = data.partition(b"\r\n\r\n")
+    return int(head.split()[1]), resp_body.decode("utf-8", "replace")
+
+
 def check(name, cond, detail=""):
     RESULTS.append((name, bool(cond), detail))
     print(("LULUS " if cond else "GAGAL ") + name + (f" — {detail}" if detail and not cond else ""))
@@ -42,6 +70,30 @@ PAGE1 = """<!doctype html><html lang="id"><head><title>Halaman Satu</title></hea
 <p><input id="kotak" placeholder="ketik di sini"></p>
 <p><a id="unduh" href="/berkas.txt" download>Unduh berkas.txt</a></p>
 <div class="mgid" id="kosmetik">IKLAN KOSMETIK</div>
+<div id="probe-isolated"></div>
+<script>
+// Halaman jahat mencoba mencuri milik ekstensi dari main world-nya
+// sendiri; hasil ditulis ke DOM agar E2E bisa membacanya. Di isolated
+// world yang benar semua ini harus undefined/false/null.
+window.__probeCoba = function () {
+  var r = {
+    bootstrap: typeof window.__ompongBootstrap,
+    deliver: typeof window.__ompongDeliver,
+    shim: typeof window.__ompongShim,
+    listeners: typeof window.__ompongExtListeners,
+    uji: typeof window.__ompongUji,
+    chromeStorage: !!(window.chrome && window.chrome.storage),
+    runtimeId: (window.chrome && window.chrome.runtime &&
+                window.chrome.runtime.id) || null
+  };
+  var el = document.getElementById('probe-isolated');
+  if (el) el.textContent = JSON.stringify(r);
+  return r;
+};
+window.addEventListener('load', function () {
+  setTimeout(window.__probeCoba, 600);
+});
+</script>
 <img src="/ok.png" id="okimg" alt="ok">
 <script src="https://doubleclick.net/iklan.js"></script>
 <script src="https://www.google-analytics.com/analytics.js"></script>
@@ -177,6 +229,9 @@ def main():
         check("restart: ekstensi persisten",
               any(e["name"] == "Ompong Uji" for e in st["extensions"]),
               json.dumps(st["extensions"])[:300])
+        check("restart: wallpaper persisten",
+              st["settings"].get("wallpaper") == "fajar",
+              json.dumps(st["settings"]))
         check("restart: unduhan tercatat",
               any(d["filename"] == "berkas.txt" and d["state"] == "completed"
                   for d in st["downloads"]))
@@ -202,6 +257,27 @@ def run(shell, fbase, profile):
           and st["shield"]["ruleCounts"]["scriptlet"] > 0,
           json.dumps(st["shield"]["ruleCounts"]))
     check("memori terukur > 0", st["memory"]["totalKb"] > 0, json.dumps(st["memory"]))
+
+    # Beranda mockup v2 + bookmark awal profil baru.
+    check("bookmark awal mockup v2",
+          [b["title"] for b in st["bookmarks"]] ==
+          ["YouTube", "Google", "Wikipedia", "Drive", "GitHub"],
+          json.dumps(st["bookmarks"]))
+    with urllib.request.urlopen(shell.base + "/?t=" + shell.token, timeout=10) as r:
+        ui = r.read().decode("utf-8", "replace")
+    check("UI beranda: wallpaper + pill privat/wallpaper + placeholder cari",
+          'id="wallpaper"' in ui and "Tab privat" in ui and ">Wallpaper<" in ui
+          and 'placeholder="Cari di web atau ketik alamat"' in ui
+          and 'toLocaleDateString("id-ID"' in ui)
+    check("UI beranda: tanpa teks debug/label chrome non-mockup",
+          'id="homenote"' not in ui and 'id="tabcount"' not in ui
+          and 'class="brand"' not in ui)
+    shell.api("/api/settings", {"wallpaper": "malam"})
+    check("wallpaper diubah", shell.state()["settings"].get("wallpaper") == "malam")
+    shell.api("/api/settings", {"wallpaper": "tidak-valid"})
+    check("wallpaper tidak valid ditolak",
+          shell.state()["settings"].get("wallpaper") == "malam")
+    shell.api("/api/settings", {"wallpaper": "fajar"})
 
     # Tanpa token ditolak.
     try:
@@ -320,6 +396,45 @@ def run(shell, fbase, profile):
         time.sleep(0.4)
     check("content script jalan (penanda DOM)", marker == "Ekstensi Ompong Uji aktif",
           str(marker))
+    # Isolated world (regresi audit Seno: token tercuri main world).
+    # Probe ditulis script halaman sendiri ke DOM; poll sampai terisi.
+    deadline = time.time() + 15
+    probe = None
+    while time.time() < deadline:
+        probe_text = shell.evaluate(
+            "document.getElementById('probe-isolated').textContent")
+        if probe_text:
+            probe = json.loads(probe_text)
+            break
+        time.sleep(0.4)
+    check("isolated world: halaman tidak melihat bootstrap/deliver/shim",
+          probe is not None
+          and probe["bootstrap"] == "undefined"
+          and probe["deliver"] == "undefined"
+          and probe["shim"] == "undefined"
+          and probe["listeners"] == "undefined"
+          and probe["uji"] == "undefined",
+          json.dumps(probe))
+    check("isolated world: halaman tidak melihat chrome.storage/runtime.id",
+          probe is not None and probe["chromeStorage"] is False
+          and probe["runtimeId"] is None,
+          json.dumps(probe))
+    # Probe langsung dari main world (evaluate shell = main world),
+    # termasuk mencari nilai token ekstensi di DOM/global halaman.
+    token_ext = shell.api("/api/ext/popup-token", {"id": ext["id"]})["token"]
+    main_probe = json.loads(shell.evaluate(
+        "JSON.stringify({bootstrap:typeof window.__ompongBootstrap,"
+        "deliver:typeof window.__ompongDeliver,"
+        "chromeStorage:!!(window.chrome&&window.chrome.storage),"
+        f"tokenDiDom:document.documentElement.outerHTML.includes({json.dumps(token_ext)}),"
+        "headerDiDom:document.documentElement.outerHTML.includes('X-Ompong-Token')})"))
+    check("isolated world: main world bersih dari token/shim ekstensi",
+          main_probe["bootstrap"] == "undefined"
+          and main_probe["deliver"] == "undefined"
+          and main_probe["chromeStorage"] is False
+          and main_probe["tokenDiDom"] is False
+          and main_probe["headerDiDom"] is False,
+          json.dumps(main_probe))
     st = shell.wait_state(
         lambda s: any(e["badge"] == "7" for e in s["extensions"]), what="badge content")
     check("badge dari content script", True)
@@ -336,9 +451,11 @@ def run(shell, fbase, profile):
     check("tabs.query tab aktif", tabs_q and tabs_q[0]["url"] == fbase + "/halaman1",
           json.dumps(tabs_q))
 
-    # Popup ekstensi sebagai halaman: shim terinjeksi, JS popup jalan.
+    # Popup ekstensi sebagai halaman di tab baru di atas tab konten
+    # (meniru popup iframe UI: tab konten halaman1 tetap ada, pesan
+    # popup harus sampai ke content script-nya di isolated world).
     popup_url = f"{shell.base}/ext/{ext['id']}/popup.html?t={shell.token}"
-    shell.api("/api/nav", {"url": popup_url})
+    popup_tab = shell.api("/api/tab/new", {"url": popup_url})
     shell.wait_state(lambda s: active(s)["title"] == "Ompong Uji", what="popup")
     deadline = time.time() + 15
     popup_text = ""
@@ -352,6 +469,56 @@ def run(shell, fbase, profile):
     st = shell.wait_state(lambda s: any(e["badge"] == "9" for e in s["extensions"]),
                           what="badge popup")
     check("badge dari popup", True)
+    shell.api("/api/tab/close", {"id": popup_tab["tabId"]})
+
+    # Keamanan ekstensi (regresi re-audit Seno temuan 1-2): token
+    # per-ekstensi A tidak boleh membaca berkas di luar folder A,
+    # berkas/storage ekstensi B, atau API shell.
+    ext_b_src = tempfile.mkdtemp(prefix="ompong-e2e-extb-")
+    shutil.copytree(FIXTURE_EXT, ext_b_src, dirs_exist_ok=True)
+    with open(os.path.join(ext_b_src, "manifest.json")) as fh:
+        manifest_b = json.load(fh)
+    manifest_b["name"] = "Ompong Uji B"
+    with open(os.path.join(ext_b_src, "manifest.json"), "w") as fh:
+        json.dump(manifest_b, fh)
+    ext_b = shell.api("/api/ext/install", {"path": ext_b_src})
+    shell.api("/api/ext/api", {"extId": ext_b["id"], "method": "storage.set",
+                               "args": {"items": {"rahasiaB": "milik-B"}}})
+    token_a = shell.api("/api/ext/popup-token", {"id": ext["id"]})["token"]
+    status, _ = raw_request(shell.base, "GET", f"/ext/{ext['id']}/popup.html", token_a)
+    check("keamanan: berkas sah ekstensi sendiri 200", status == 200, str(status))
+    status, _ = raw_request(shell.base, "GET", f"/ext/{ext['id']}//etc/hostname", token_a)
+    check("keamanan: /ext/<id>//etc/hostname ditolak 403", status == 403, str(status))
+    status, _ = raw_request(shell.base, "GET",
+                            f"/ext/{ext['id']}/a/../../etc/hostname", token_a)
+    check("keamanan: traversal a/../../ ditolak 403", status == 403, str(status))
+    tautan = os.path.join(profile, "extensions", ext["id"], "tautan-keluar")
+    os.symlink("/etc/hostname", tautan)
+    status, _ = raw_request(shell.base, "GET", f"/ext/{ext['id']}/tautan-keluar", token_a)
+    check("keamanan: symlink keluar folder ditolak 403", status == 403, str(status))
+    os.unlink(tautan)
+    status, _ = raw_request(shell.base, "GET", f"/ext/{ext_b['id']}/popup.html", token_a)
+    check("keamanan: berkas ekstensi lain dgn token A ditolak 403",
+          status == 403, str(status))
+    status, body = raw_request(
+        shell.base, "POST", "/api/ext/api", token_a,
+        {"extId": ext_b["id"], "method": "storage.get", "args": {"keys": None}})
+    check("keamanan: impersonasi storage ekstensi lain ditolak 403",
+          status == 403 and "milik-B" not in body, f"{status} {body[:120]}")
+    status, body = raw_request(
+        shell.base, "POST", "/api/ext/api", token_a,
+        {"extId": ext["id"], "method": "storage.get", "args": {"keys": None}})
+    check("keamanan: storage ekstensi sendiri tetap jalan",
+          status == 200 and "halo-storage" in body, f"{status} {body[:120]}")
+    status, _ = raw_request(shell.base, "POST", "/api/quit", token_a, {})
+    check("keamanan: token ekstensi tidak membuka API shell (quit 403)",
+          status == 403, str(status))
+    status, _ = raw_request(shell.base, "POST", "/api/ext/popup-token", token_a,
+                            {"id": ext_b["id"]})
+    check("keamanan: token ekstensi tidak bisa mencetak token lain (403)",
+          status == 403, str(status))
+    shell.api("/api/ext/remove", {"id": ext_b["id"]})
+    shutil.rmtree(ext_b_src, ignore_errors=True)
 
     # Toggle ekstensi mati -> content script tidak jalan.
     shell.api("/api/ext/toggle", {"id": ext["id"], "enabled": False})
@@ -396,7 +563,10 @@ def run(shell, fbase, profile):
         st = shell.state()
         check(f"halaman internal ompong://{page}", active(st)["url"] == f"ompong://{page}")
     shell.api("/api/nav", {"url": "ompong://home"})
-    check("kembali beranda", active(shell.state())["url"] == "ompong://home")
+    st = shell.state()
+    check("kembali beranda", active(st)["url"] == "ompong://home")
+    check("judul tab beranda: Tab baru", active(st)["title"] == "Tab baru",
+          active(st)["title"])
 
     # Memori dengan beberapa tab.
     for _ in range(4):
