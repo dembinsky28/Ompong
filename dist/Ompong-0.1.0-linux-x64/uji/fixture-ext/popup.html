@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Ompong Uji</title>
+<style>
+  body{margin:0;width:300px;padding:18px;background:#1e1a30;color:#f4f2fa;
+       font-family:"Segoe UI","Noto Sans",system-ui,sans-serif}
+  h1{font-size:17px;margin:0 0 4px}
+  p{font-size:13px;color:#a49ec0;line-height:1.6;margin:6px 0;word-break:break-all}
+  b{color:#8ff0d8}
+</style>
+</head>
+<body>
+  <h1>Ompong Uji</h1>
+  <p>Storage: <b id="storage">…</b></p>
+  <p>Tab aktif: <b id="tab">…</b></p>
+  <p>Balasan content script: <b id="balasan">…</b></p>
+  <script>
+    chrome.storage.local.get('dariContent', function (items) {
+      document.getElementById('storage').textContent = items.dariContent || '(kosong)';
+    });
+    chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+      document.getElementById('tab').textContent = tabs && tabs[0] ? tabs[0].url : '(tidak ada)';
+    });
+    chrome.runtime.sendMessage({ jenis: 'ping' }, function (resp) {
+      document.getElementById('balasan').textContent =
+        resp ? resp.jenis + ' dari ' + resp.url : '(tidak ada balasan)';
+    });
+    chrome.action.setBadgeText({ text: '9' });
+  </script>
+</body>
+</html>
