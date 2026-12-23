@@ -38,7 +38,7 @@ ekstensi — bukan satu mesin dipaksakan ke semua OS:
 | OS | Yang ada di 0.1.0 | Ekstensi yang jujur |
 |---|---|---|
 | Windows | Shell Rust native + kode host WebView2 (zip uji; belum ada bukti runtime Windows asli) | Host `AddBrowserExtension` WebView2 + dialog izin tertulis dan teruji unit, belum pernah berhasil dieksekusi di Windows; belum bisa pasang langsung dari Chrome Web Store (.crx manual), ikon/popup/badge toolbar belum ada |
-| Linux | Shell Rust mengendalikan Chromium sistem lewat CDP (mesin tidak dibundel; belum jendela native, bukan CEF) | Subset unpacked MV3/MV2 sendiri saja: content script, popup, badge, `chrome.storage.local`, `runtime.sendMessage`, `tabs.query`. Belum service worker, belum Chrome Web Store, belum isolated world |
+| Linux | Shell Rust mengendalikan Chromium sistem lewat CDP (mesin tidak dibundel; belum jendela native, bukan CEF) | Subset unpacked MV3/MV2 sendiri saja: content script, popup, badge, `chrome.storage.local`, `runtime.sendMessage`, `tabs.query`. Belum service worker, belum Chrome Web Store; content script di isolated world per-ekstensi |
 | macOS | Fondasi Swift WKWebView + zip placeholder berlabel; belum dikompilasi (wajib Mac) | Baru kode subset content-script, belum terkompilasi; bukan CEF, bukan ekstensi Chrome |
 | Android | Aplikasi Java + WebView sistem (APK debug-signed; belum bukti runtime perangkat) | Ekstensi Chrome/Web Store tidak bisa jalan di WebView sistem; hanya Shield bawaan + userscript |
 | iOS | Fondasi SwiftUI/WKWebView; tidak ada artefak, belum dikompilasi | Baru kode subset Safari Web Extension; ekstensi Chrome tidak bisa berjalan apa adanya |
