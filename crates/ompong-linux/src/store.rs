@@ -45,6 +45,8 @@ pub struct Settings {
     pub block_third_party_cookies: bool,
     pub show_bookmark_bar: bool,
     pub restore_tabs: bool,
+    /// Wallpaper beranda: "senja" (bawaan) | "malam" | "fajar".
+    pub wallpaper: String,
 }
 
 impl Default for Settings {
@@ -59,6 +61,7 @@ impl Default for Settings {
             block_third_party_cookies: true,
             show_bookmark_bar: true,
             restore_tabs: false,
+            wallpaper: "senja".into(),
         }
     }
 }
@@ -119,9 +122,30 @@ impl Store {
             .into_owned();
         store.settings.download_dir = default_dl;
         let file = store.profile_dir.join("state.json");
-        if let Ok(text) = std::fs::read_to_string(&file) {
-            if let Ok(v) = parse(&text) {
-                store.apply_json(&v);
+        match std::fs::read_to_string(&file) {
+            Ok(text) => {
+                if let Ok(v) = parse(&text) {
+                    store.apply_json(&v);
+                }
+            }
+            Err(_) => {
+                // Profil baru: bookmark awal seperti mockup v2 (bisa dihapus
+                // pengguna; tidak ditanam ulang bila state.json sudah ada).
+                let now = now_secs();
+                store.bookmarks = [
+                    ("https://www.youtube.com", "YouTube"),
+                    ("https://www.google.com", "Google"),
+                    ("https://id.wikipedia.org", "Wikipedia"),
+                    ("https://drive.google.com", "Drive"),
+                    ("https://github.com", "GitHub"),
+                ]
+                .iter()
+                .map(|(url, title)| Bookmark {
+                    url: url.to_string(),
+                    title: title.to_string(),
+                    added: now,
+                })
+                .collect();
             }
         }
         store
@@ -202,6 +226,11 @@ impl Store {
             }
             if let Some(x) = jsonx::get_bool(s, "restore_tabs") {
                 d.restore_tabs = x;
+            }
+            if let Some(x) = jsonx::get_str(s, "wallpaper") {
+                if matches!(x, "senja" | "malam" | "fajar") {
+                    d.wallpaper = x.into();
+                }
             }
         }
         if let Some(Json::Obj(map)) = v.get("site_shield") {
@@ -341,6 +370,7 @@ impl Store {
             ),
             ("show_bookmark_bar", jsonx::b(s.show_bookmark_bar)),
             ("restore_tabs", jsonx::b(s.restore_tabs)),
+            ("wallpaper", jsonx::s(&s.wallpaper)),
         ])
     }
 
