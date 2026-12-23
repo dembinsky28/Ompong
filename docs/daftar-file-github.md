@@ -1,14 +1,13 @@
 # Daftar file untuk GitHub
 
-Syarat Bos lolos audit 100 persen BELUM terpenuhi (re-audit Seno 59/100); daftar ini kesiapan, bukan izin klaim. Jangan push biner lewat push-files teks. Workflow .github/workflows/ci.yml terhalang izin workflow GitHub App.
+Syarat Bos lolos audit 100 persen BELUM terpenuhi (re-audit2 Seno 61/100; perbaikan world per-ekstensi sesudahnya belum diaudit ulang); daftar ini kesiapan, bukan izin klaim. Jangan push biner lewat push-files teks. Workflow .github/workflows/ci.yml terhalang izin workflow GitHub App.
 
-## Teks untuk push-files (163 berkas, manifest ~/workspace/ompong-paths.bin)
+## Teks untuk push-files (191 berkas, manifest ~/workspace/ompong-paths.bin)
 
 - `.github/ISSUE_TEMPLATE/bug_report.md`
 - `.github/ISSUE_TEMPLATE/extension_compatibility.md`
 - `.github/ISSUE_TEMPLATE/feature_request.md`
 - `.github/PULL_REQUEST_TEMPLATE.md`
-- `.github/workflows/ci.yml`
 - `.gitignore`
 - `CHANGELOG.md`
 - `CODE_OF_CONDUCT.md`
@@ -29,6 +28,12 @@ Syarat Bos lolos audit 100 persen BELUM terpenuhi (re-audit Seno 59/100); daftar
 - `assets/filters/ompong-default.txt`
 - `benchmarks/README.md`
 - `benchmarks/harness.py`
+- `benchmarks/results/benchmark-2026-12-23-summary.md`
+- `benchmarks/results/benchmark-2026-12-23.csv`
+- `benchmarks/results/benchmark-2026-12-23.json`
+- `benchmarks/results/shield-real-2026-12-23.json`
+- `benchmarks/results/shield-real-2026-12-23.md`
+- `benchmarks/run.mjs`
 - `crates/ompong-core/Cargo.toml`
 - `crates/ompong-core/src/bigint.rs`
 - `crates/ompong-core/src/bin/ompong-tools.rs`
@@ -66,14 +71,37 @@ Syarat Bos lolos audit 100 persen BELUM terpenuhi (re-audit Seno 59/100); daftar
 - `crates/ompong-windows/src/scene.rs`
 - `crates/ompong-windows/src/theme.rs`
 - `design/mockups/v2.html`
+- `dist/Ompong-0.1.0-linux-x64/LICENSE`
+- `dist/Ompong-0.1.0-linux-x64/README-uji.txt`
+- `dist/Ompong-0.1.0-linux-x64/SHA256SUMS`
+- `dist/Ompong-0.1.0-linux-x64/contoh-ekstensi/content.js`
+- `dist/Ompong-0.1.0-linux-x64/contoh-ekstensi/manifest.json`
+- `dist/Ompong-0.1.0-linux-x64/contoh-ekstensi/popup.html`
+- `dist/Ompong-0.1.0-linux-x64/install.sh`
+- `dist/Ompong-0.1.0-linux-x64/jalankan.sh`
+- `dist/Ompong-0.1.0-linux-x64/ompong.desktop`
+- `dist/Ompong-0.1.0-linux-x64/uji/e2e.py`
+- `dist/Ompong-0.1.0-linux-x64/uji/fixture-ext/content.js`
+- `dist/Ompong-0.1.0-linux-x64/uji/fixture-ext/manifest.json`
+- `dist/Ompong-0.1.0-linux-x64/uji/fixture-ext/popup.html`
+- `dist/Ompong-0.1.0-linux-x64/uji/real_https.py`
+- `dist/Ompong-0.1.0-linux-x64/uji/shot.py`
 - `dist/README-uji-android.txt`
 - `dist/README-uji.txt`
 - `dist/SHA256SUMS`
+- `dist/bukti/aapt2.txt`
+- `dist/bukti/apksigner-zipalign.txt`
+- `dist/bukti/emulator.log`
+- `dist/bukti/unit-test.txt`
+- `dist/windows-x64/LICENSE`
+- `dist/windows-x64/README-uji.txt`
+- `dist/windows-x64/SHA256SUMS`
 - `docs/ATTRIBUTION.md`
 - `docs/PRD.md`
 - `docs/ROADMAP.md`
 - `docs/arsitektur-performa-jaringan.md`
 - `docs/audit-seno-paket-0.1.0-reaudit.md`
+- `docs/audit-seno-paket-0.1.0-reaudit2.md`
 - `docs/audit-seno-paket-0.1.0.md`
 - `docs/bukti-fungsi.md`
 - `docs/core-dan-ekstensi.md`
@@ -168,7 +196,11 @@ Syarat Bos lolos audit 100 persen BELUM terpenuhi (re-audit Seno 59/100); daftar
 - `tools/generate_brand.py`
 - `tools/validate.py`
 
-## Biner untuk release/jalur biner (37 berkas)
+## Terhalang izin workflow
+
+- `.github/workflows/ci.yml`
+
+## Biner untuk jalur release (45 berkas)
 
 - `assets/brand/brand-sheet.png` (90218 B)
 - `assets/brand/ompong-icon-128.png` (7273 B)
@@ -193,9 +225,17 @@ Syarat Bos lolos audit 100 persen BELUM terpenuhi (re-audit Seno 59/100); daftar
 - `design/mockups/v2-settings.png` (274100 B)
 - `design/mockups/v2-shield.png` (341943 B)
 - `dist/Ompong-0.1.0-android.apk` (82941 B)
-- `dist/Ompong-0.1.0-linux-x64.tar.gz` (466130 B)
+- `dist/Ompong-0.1.0-linux-x64/ompong` (907504 B)
+- `dist/Ompong-0.1.0-linux-x64/ompong-icon-256.png` (14684 B)
+- `dist/Ompong-0.1.0-linux-x64.tar.gz` (470491 B)
 - `dist/Ompong-0.1.0-macos-placeholder.zip` (173249 B)
-- `dist/Ompong-0.1.0-windows-x64.zip` (505742 B)
+- `dist/Ompong-0.1.0-windows-x64.zip` (507928 B)
+- `dist/bukti/windows-wine-extensions.png` (77698 B)
+- `dist/bukti/windows-wine-home.png` (169141 B)
+- `dist/bukti/windows-wine-webview2-gagal.png` (41476 B)
+- `dist/windows-x64/Ompong.exe` (837120 B)
+- `dist/windows-x64/WebView2Loader.dll` (160880 B)
+- `ompong-kode-sumber-0.1.0.tar.gz` (3140624 B)
 - `platform/android/app/res/drawable-nodpi/ic_launcher_foreground.png` (11922 B)
 - `platform/android/app/res/mipmap-nodpi/ic_launcher.png` (10796 B)
 - `platform/android/app/res/mipmap-nodpi/ic_launcher_round.png` (10796 B)
