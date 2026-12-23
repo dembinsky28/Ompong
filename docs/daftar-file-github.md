@@ -1,0 +1,209 @@
+# Daftar file untuk GitHub
+
+Syarat Bos lolos audit 100 persen BELUM terpenuhi (re-audit Seno 59/100); daftar ini kesiapan, bukan izin klaim. Jangan push biner lewat push-files teks. Workflow .github/workflows/ci.yml terhalang izin workflow GitHub App.
+
+## Teks untuk push-files (163 berkas, manifest ~/workspace/ompong-paths.bin)
+
+- `.github/ISSUE_TEMPLATE/bug_report.md`
+- `.github/ISSUE_TEMPLATE/extension_compatibility.md`
+- `.github/ISSUE_TEMPLATE/feature_request.md`
+- `.github/PULL_REQUEST_TEMPLATE.md`
+- `.github/workflows/ci.yml`
+- `.gitignore`
+- `CHANGELOG.md`
+- `CODE_OF_CONDUCT.md`
+- `CONTRIBUTING.md`
+- `Cargo.lock`
+- `Cargo.toml`
+- `LICENSE`
+- `README.id.md`
+- `README.md`
+- `SECURITY.md`
+- `assets/brand/favicon.svg`
+- `assets/brand/ompong-app-icon-dark.svg`
+- `assets/brand/ompong-app-icon.svg`
+- `assets/brand/ompong-logo-dark.svg`
+- `assets/brand/ompong-logo-mono-black.svg`
+- `assets/brand/ompong-logo-mono-white.svg`
+- `assets/brand/ompong-logo.svg`
+- `assets/filters/ompong-default.txt`
+- `benchmarks/README.md`
+- `benchmarks/harness.py`
+- `crates/ompong-core/Cargo.toml`
+- `crates/ompong-core/src/bigint.rs`
+- `crates/ompong-core/src/bin/ompong-tools.rs`
+- `crates/ompong-core/src/crx.rs`
+- `crates/ompong-core/src/extension.rs`
+- `crates/ompong-core/src/json.rs`
+- `crates/ompong-core/src/lib.rs`
+- `crates/ompong-core/src/policy.rs`
+- `crates/ompong-core/src/sha256.rs`
+- `crates/ompong-core/src/shield.rs`
+- `crates/ompong-core/src/tabs.rs`
+- `crates/ompong-core/src/zip.rs`
+- `crates/ompong-linux/Cargo.toml`
+- `crates/ompong-linux/src/app.rs`
+- `crates/ompong-linux/src/cdp.rs`
+- `crates/ompong-linux/src/ext.rs`
+- `crates/ompong-linux/src/jsonx.rs`
+- `crates/ompong-linux/src/main.rs`
+- `crates/ompong-linux/src/server.rs`
+- `crates/ompong-linux/src/store.rs`
+- `crates/ompong-linux/src/ui.html`
+- `crates/ompong-windows/Cargo.toml`
+- `crates/ompong-windows/README.md`
+- `crates/ompong-windows/build.rs`
+- `crates/ompong-windows/examples/scene_ppm.rs`
+- `crates/ompong-windows/ompong.rc`
+- `crates/ompong-windows/src/extensions.rs`
+- `crates/ompong-windows/src/layout.rs`
+- `crates/ompong-windows/src/lib.rs`
+- `crates/ompong-windows/src/main.rs`
+- `crates/ompong-windows/src/model.rs`
+- `crates/ompong-windows/src/platform/mod.rs`
+- `crates/ompong-windows/src/platform/paint.rs`
+- `crates/ompong-windows/src/platform/webview.rs`
+- `crates/ompong-windows/src/scene.rs`
+- `crates/ompong-windows/src/theme.rs`
+- `design/mockups/v2.html`
+- `dist/README-uji-android.txt`
+- `dist/README-uji.txt`
+- `dist/SHA256SUMS`
+- `docs/ATTRIBUTION.md`
+- `docs/PRD.md`
+- `docs/ROADMAP.md`
+- `docs/arsitektur-performa-jaringan.md`
+- `docs/audit-seno-paket-0.1.0-reaudit.md`
+- `docs/audit-seno-paket-0.1.0.md`
+- `docs/bukti-fungsi.md`
+- `docs/core-dan-ekstensi.md`
+- `docs/daftar-file-github.md`
+- `docs/desain-identitas-ux.md`
+- `docs/laporan-tes-fondasi.md`
+- `docs/matriks-kompatibilitas-ekstensi.md`
+- `docs/ompong-shield.md`
+- `docs/rubrik-audit.md`
+- `platform/android/README.md`
+- `platform/android/app/AndroidManifest.xml`
+- `platform/android/app/README.md`
+- `platform/android/app/assets/filters/ompong-default.txt`
+- `platform/android/app/build.sh`
+- `platform/android/app/res/mipmap-anydpi-v26/ic_launcher.xml`
+- `platform/android/app/res/mipmap-anydpi-v26/ic_launcher_round.xml`
+- `platform/android/app/res/values/colors.xml`
+- `platform/android/app/res/values/styles.xml`
+- `platform/android/app/res/xml/network_security_config.xml`
+- `platform/android/app/run-tests.sh`
+- `platform/android/app/src/id/sangdapa/ompong/MainActivity.java`
+- `platform/android/app/src/id/sangdapa/ompong/Shield.java`
+- `platform/android/app/src/id/sangdapa/ompong/Urls.java`
+- `platform/android/app/test/id/sangdapa/ompong/ShieldTest.java`
+- `platform/apple-shared/ShieldRules/shield_to_content_rules.py`
+- `platform/apple-shared/ShieldRules/test_shield_to_content_rules.py`
+- `platform/apple-shared/check_apple_foundation.py`
+- `platform/ios/OmpongApp/Assets.xcassets/AppIcon.appiconset/Contents.json`
+- `platform/ios/OmpongApp/Assets.xcassets/Contents.json`
+- `platform/ios/OmpongApp/Info.plist`
+- `platform/ios/OmpongApp/Ompong.entitlements`
+- `platform/ios/OmpongApp/Resources/ompong-default.txt`
+- `platform/ios/OmpongApp/Resources/shield-content-rules.json`
+- `platform/ios/OmpongApp/SafariExtension/Info.plist`
+- `platform/ios/OmpongApp/SafariExtension/Resources/_locales/id/messages.json`
+- `platform/ios/OmpongApp/SafariExtension/Resources/background.js`
+- `platform/ios/OmpongApp/SafariExtension/Resources/content.js`
+- `platform/ios/OmpongApp/SafariExtension/Resources/manifest.json`
+- `platform/ios/OmpongApp/SafariExtension/Resources/popup.html`
+- `platform/ios/OmpongApp/SafariExtension/Resources/popup.js`
+- `platform/ios/OmpongApp/SafariExtension/SafariWebExtensionHandler.swift`
+- `platform/ios/OmpongApp/Sources/Ompong/BrowserViewModel.swift`
+- `platform/ios/OmpongApp/Sources/Ompong/ContentView.swift`
+- `platform/ios/OmpongApp/Sources/Ompong/Models.swift`
+- `platform/ios/OmpongApp/Sources/Ompong/OmpongApp.swift`
+- `platform/ios/OmpongApp/Sources/Ompong/Shield.swift`
+- `platform/ios/OmpongApp/Sources/Ompong/Store.swift`
+- `platform/ios/OmpongApp/project.yml`
+- `platform/ios/README-uji.md`
+- `platform/ios/README.md`
+- `platform/linux/README.md`
+- `platform/linux/app/README-uji.txt`
+- `platform/linux/app/README.md`
+- `platform/linux/app/build.sh`
+- `platform/linux/app/install.sh`
+- `platform/linux/app/ompong.desktop`
+- `platform/linux/app/package.sh`
+- `platform/linux/app/tests/e2e.py`
+- `platform/linux/app/tests/fixture-ext/content.js`
+- `platform/linux/app/tests/fixture-ext/manifest.json`
+- `platform/linux/app/tests/fixture-ext/popup.html`
+- `platform/linux/app/tests/real_https.py`
+- `platform/linux/app/tests/shot.py`
+- `platform/macos/OmpongApp/Ompong.entitlements`
+- `platform/macos/OmpongApp/Package.swift`
+- `platform/macos/OmpongApp/Resources/Info.plist`
+- `platform/macos/OmpongApp/Resources/ompong-default.txt`
+- `platform/macos/OmpongApp/Resources/shield-content-rules.json`
+- `platform/macos/OmpongApp/Sources/Ompong/BrowserWindowController.swift`
+- `platform/macos/OmpongApp/Sources/Ompong/Extensions.swift`
+- `platform/macos/OmpongApp/Sources/Ompong/Models.swift`
+- `platform/macos/OmpongApp/Sources/Ompong/Panels.swift`
+- `platform/macos/OmpongApp/Sources/Ompong/Shield.swift`
+- `platform/macos/OmpongApp/Sources/Ompong/Store.swift`
+- `platform/macos/OmpongApp/Sources/Ompong/main.swift`
+- `platform/macos/OmpongApp/build-app.sh`
+- `platform/macos/OmpongApp/project.yml`
+- `platform/macos/README-uji.md`
+- `platform/macos/README.md`
+- `platform/windows/README.md`
+- `prototype/README.md`
+- `prototype/app.js`
+- `prototype/extension-example/content.js`
+- `prototype/extension-example/manifest.json`
+- `prototype/extension-example/popup.html`
+- `prototype/index.html`
+- `prototype/server.mjs`
+- `tests/e2e/report.json`
+- `tests/e2e/run.mjs`
+- `tests/e2e/run.sh`
+- `tests/shield-real.mjs`
+- `tools/generate_brand.py`
+- `tools/validate.py`
+
+## Biner untuk release/jalur biner (37 berkas)
+
+- `assets/brand/brand-sheet.png` (90218 B)
+- `assets/brand/ompong-icon-128.png` (7273 B)
+- `assets/brand/ompong-icon-16.png` (742 B)
+- `assets/brand/ompong-icon-256.png` (14684 B)
+- `assets/brand/ompong-icon-32.png` (1853 B)
+- `assets/brand/ompong-icon-48.png` (2558 B)
+- `assets/brand/ompong-icon-512.png` (29551 B)
+- `assets/brand/ompong-icon-dark-512.png` (27765 B)
+- `assets/brand/ompong-logo-128.png` (4339 B)
+- `assets/brand/ompong-logo-16.png` (567 B)
+- `assets/brand/ompong-logo-256.png` (8490 B)
+- `assets/brand/ompong-logo-32.png` (1250 B)
+- `assets/brand/ompong-logo-48.png` (1667 B)
+- `assets/brand/ompong-logo-512.png` (16815 B)
+- `assets/brand/ompong-logo-mono-black-512.png` (10723 B)
+- `assets/brand/ompong-logo-mono-white-512.png` (12304 B)
+- `assets/brand/ompong.ico` (26983 B)
+- `design/mockups/v2-home.png` (259971 B)
+- `design/mockups/v2-light.png` (272786 B)
+- `design/mockups/v2-mobile.png` (122650 B)
+- `design/mockups/v2-settings.png` (274100 B)
+- `design/mockups/v2-shield.png` (341943 B)
+- `dist/Ompong-0.1.0-android.apk` (82941 B)
+- `dist/Ompong-0.1.0-linux-x64.tar.gz` (466130 B)
+- `dist/Ompong-0.1.0-macos-placeholder.zip` (173249 B)
+- `dist/Ompong-0.1.0-windows-x64.zip` (505742 B)
+- `platform/android/app/res/drawable-nodpi/ic_launcher_foreground.png` (11922 B)
+- `platform/android/app/res/mipmap-nodpi/ic_launcher.png` (10796 B)
+- `platform/android/app/res/mipmap-nodpi/ic_launcher_round.png` (10796 B)
+- `platform/ios/OmpongApp/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (97057 B)
+- `platform/linux/app/evidence/linux-extensions.png` (88319 B)
+- `platform/linux/app/evidence/linux-home.png` (233538 B)
+- `platform/linux/app/evidence/linux-web-shield.png` (151078 B)
+- `platform/macos/OmpongApp/Resources/AppIcon.icns` (168752 B)
+- `tests/e2e/evidence/extension.png` (85681 B)
+- `tests/e2e/evidence/shell-home.png` (83174 B)
+- `tests/e2e/evidence/shield-panel.png` (74024 B)
