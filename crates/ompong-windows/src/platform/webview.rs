@@ -20,6 +20,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_ME
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 use super::{handle_shortcut, wide, App, Engine, Shared, WM_ENGINE};
+use crate::extensions::{self, InstalledExtension};
 use crate::model::{self, Download, DownloadState, PageNavigation, View};
 
 pub(crate) enum EngineEvent {
@@ -47,6 +48,17 @@ pub(crate) enum EngineEvent {
     DownloadProgress(u64, i64, i64, DownloadState),
     SuspendResult(u64, bool),
     Accelerator(u32, bool, bool, bool),
+    /// Controller tersembunyi pemilik profil default untuk host ekstensi.
+    ExtHostReady(std::result::Result<ICoreWebView2Controller, String>),
+    /// Daftar ekstensi profil + handle COM-nya (untuk Enable/Remove).
+    ExtensionsListed(
+        std::result::Result<Vec<(InstalledExtension, ICoreWebView2BrowserExtension)>, String>,
+    ),
+    ExtensionAdded(
+        std::result::Result<(InstalledExtension, ICoreWebView2BrowserExtension), String>,
+    ),
+    ExtensionRemoved(String, std::result::Result<(), String>),
+    ExtensionToggled(String, bool, std::result::Result<(), String>),
 }
 
 fn post(hwnd: HWND, event: EngineEvent) {
@@ -72,6 +84,10 @@ pub(crate) fn create_environment(hwnd: HWND, data_dir: &Path) {
     // SAFETY: options baru dibuat, belum dibagikan ke thread lain.
     unsafe {
         options.set_additional_browser_arguments("--disk-cache-size=268435456".into());
+        // Syarat host ekstensi WebView2 (ICoreWebView2EnvironmentOptions6):
+        // harus true sebelum environment dibuat. Hanya ekstensi yang
+        // dipasang pengguna lewat dialog izin yang berjalan.
+        options.set_are_browser_extensions_enabled(true);
     }
     let options: ICoreWebView2EnvironmentOptions = options.into();
     let handler =
@@ -149,6 +165,183 @@ pub(crate) fn create_controller(
         }
     }
     Ok(())
+}
+
+/// Profil default sebagai Profile7 (API ekstensi), bila runtime mendukung.
+/// `None` berarti runtime terlalu tua — pemanggil melaporkan apa adanya.
+pub(crate) fn profile7(webview: &ICoreWebView2) -> Option<ICoreWebView2Profile7> {
+    let w13 = webview.cast::<ICoreWebView2_13>().ok()?;
+    // SAFETY: cast valid; Profile mengembalikan antarmuka COM baru.
+    let profile = unsafe { w13.Profile().ok()? };
+    profile.cast::<ICoreWebView2Profile7>().ok()
+}
+
+fn read_extension(
+    ext: &ICoreWebView2BrowserExtension,
+) -> (InstalledExtension, ICoreWebView2BrowserExtension) {
+    let mut id = PWSTR::null();
+    let mut name = PWSTR::null();
+    let mut enabled = windows::core::BOOL(0);
+    // SAFETY: pointer out valid; string CoTaskMem diambil alih take_pwstr.
+    unsafe {
+        let _ = ext.Id(&mut id);
+        let _ = ext.Name(&mut name);
+        let _ = ext.IsEnabled(&mut enabled);
+    }
+    (
+        InstalledExtension {
+            id: pwstr_string(id),
+            name: pwstr_string(name),
+            enabled: enabled.as_bool(),
+        },
+        ext.clone(),
+    )
+}
+
+/// Buat controller tersembunyi pemilik profil default. Hanya dipanggil atas
+/// permintaan UI ekstensi bila belum ada tab web biasa; tidak menavigasi ke
+/// mana pun dan tidak pernah ditampilkan.
+pub(crate) fn create_ext_host(
+    hwnd: HWND,
+    env: &ICoreWebView2Environment,
+) -> std::result::Result<(), String> {
+    let handler =
+        CreateCoreWebView2ControllerCompletedHandler::create(Box::new(move |error, controller| {
+            let result = match (error, controller) {
+                (Ok(()), Some(c)) => Ok(c),
+                (Err(e), _) => Err(format!("Host ekstensi WebView2 gagal: {e}")),
+                _ => Err("Host ekstensi WebView2 kosong".into()),
+            };
+            post(hwnd, EngineEvent::ExtHostReady(result));
+            Ok(())
+        }));
+    // SAFETY: env valid, hwnd jendela utama hidup, handler dirujuk COM.
+    unsafe {
+        env.CreateCoreWebView2Controller(hwnd, &handler)
+            .map_err(|e| format!("Host ekstensi gagal dibuat: {e}"))?;
+    }
+    Ok(())
+}
+
+/// Muat daftar ekstensi profil (`GetBrowserExtensions`).
+pub(crate) fn list_extensions(hwnd: HWND, profile: &ICoreWebView2Profile7) {
+    let handler =
+        ProfileGetBrowserExtensionsCompletedHandler::create(Box::new(move |error, list| {
+            let result = match (error, list) {
+                (Ok(()), Some(list)) => {
+                    let mut count: u32 = 0;
+                    let mut out = Vec::new();
+                    // SAFETY: list valid selama callback; Count/GetValueAtIndex
+                    // mengembalikan handle COM baru per ekstensi.
+                    unsafe {
+                        let _ = list.Count(&mut count);
+                        for i in 0..count {
+                            if let Ok(ext) = list.GetValueAtIndex(i) {
+                                out.push(read_extension(&ext));
+                            }
+                        }
+                    }
+                    Ok(out)
+                }
+                (Err(e), _) => Err(format!(
+                    "Daftar ekstensi gagal dimuat (runtime mungkin terlalu tua): {e}"
+                )),
+                _ => Err("Daftar ekstensi kosong dari WebView2".into()),
+            };
+            post(hwnd, EngineEvent::ExtensionsListed(result));
+            Ok(())
+        }));
+    // SAFETY: profile valid; handler dirujuk COM sampai callback.
+    unsafe {
+        if let Err(e) = profile.GetBrowserExtensions(&handler) {
+            post(
+                hwnd,
+                EngineEvent::ExtensionsListed(Err(format!("GetBrowserExtensions gagal: {e}"))),
+            );
+        }
+    }
+}
+
+/// Pasang ekstensi dari folder unpacked (`AddBrowserExtension`). Folder
+/// sudah lolos validator core + dialog izin sebelum sampai sini.
+pub(crate) fn add_extension(hwnd: HWND, profile: &ICoreWebView2Profile7, folder: &Path) {
+    let folder_w = wide(&folder.to_string_lossy());
+    let handler =
+        ProfileAddBrowserExtensionCompletedHandler::create(Box::new(move |error, ext| {
+            let result = match (error, ext) {
+                (Ok(()), Some(ext)) => Ok(read_extension(&ext)),
+                (Err(e), _) => Err(format!("WebView2 menolak ekstensi: {e}")),
+                _ => Err("WebView2 tidak mengembalikan ekstensi terpasang".into()),
+            };
+            post(hwnd, EngineEvent::ExtensionAdded(result));
+            Ok(())
+        }));
+    // SAFETY: string path UTF-16 NUL-terminated hidup selama panggilan;
+    // handler dirujuk COM sampai callback.
+    unsafe {
+        if let Err(e) =
+            profile.AddBrowserExtension(windows::core::PCWSTR(folder_w.as_ptr()), &handler)
+        {
+            post(
+                hwnd,
+                EngineEvent::ExtensionAdded(Err(format!("AddBrowserExtension gagal: {e}"))),
+            );
+        }
+    }
+}
+
+pub(crate) fn remove_extension(hwnd: HWND, ext: &ICoreWebView2BrowserExtension, id: &str) {
+    let id = id.to_string();
+    let handler_id = id.clone();
+    let handler = BrowserExtensionRemoveCompletedHandler::create(Box::new(move |error| {
+        post(
+            hwnd,
+            EngineEvent::ExtensionRemoved(
+                handler_id.clone(),
+                error.map_err(|e| format!("Hapus ekstensi gagal: {e}")),
+            ),
+        );
+        Ok(())
+    }));
+    // SAFETY: handle ekstensi hidup di map App; handler dirujuk COM.
+    unsafe {
+        if let Err(e) = ext.Remove(&handler) {
+            post(
+                hwnd,
+                EngineEvent::ExtensionRemoved(id, Err(format!("Remove gagal: {e}"))),
+            );
+        }
+    }
+}
+
+pub(crate) fn set_extension_enabled(
+    hwnd: HWND,
+    ext: &ICoreWebView2BrowserExtension,
+    id: &str,
+    enabled: bool,
+) {
+    let id = id.to_string();
+    let handler_id = id.clone();
+    let handler = BrowserExtensionEnableCompletedHandler::create(Box::new(move |error| {
+        post(
+            hwnd,
+            EngineEvent::ExtensionToggled(
+                handler_id.clone(),
+                enabled,
+                error.map_err(|e| format!("Ubah status ekstensi gagal: {e}")),
+            ),
+        );
+        Ok(())
+    }));
+    // SAFETY: seperti remove_extension.
+    unsafe {
+        if let Err(e) = ext.Enable(enabled, &handler) {
+            post(
+                hwnd,
+                EngineEvent::ExtensionToggled(id, enabled, Err(format!("Enable gagal: {e}"))),
+            );
+        }
+    }
 }
 
 /// Navigasi yang dimulai aplikasi dari URL yang sudah lolos resolusi model
@@ -838,9 +1031,17 @@ pub(crate) fn on_event(app: &mut App, event: EngineEvent) {
             app.env = Some(env);
             app.env_pending = false;
             app.browser.engine_started = true;
+            app.log_line("WebView2 environment siap");
             app.create_pending_controllers();
+            if app.ext_wanted {
+                app.ensure_extension_host();
+            }
         }
         EngineEvent::EnvReady(Err(e)) => {
+            app.log_line(&format!("WebView2 environment GAGAL: {e}"));
+            if app.ext_wanted {
+                app.ext_status = e.clone();
+            }
             app.env_pending = false;
             app.pending_tabs.clear();
             app.browser.status = Some(e);
@@ -1045,6 +1246,98 @@ pub(crate) fn on_event(app: &mut App, event: EngineEvent) {
                     }
                 }
             }
+            app.invalidate();
+        }
+        EngineEvent::ExtHostReady(Ok(controller)) => {
+            app.ext_host_pending = false;
+            // SAFETY: controller baru dari callback, valid; disembunyikan
+            // permanen (bounds nol, tidak visible, tanpa navigasi).
+            let webview = unsafe {
+                let _ = controller.SetBounds(windows::Win32::Foundation::RECT {
+                    left: 0,
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                });
+                let _ = controller.SetIsVisible(false);
+                controller.CoreWebView2()
+            };
+            match webview {
+                Ok(webview) => {
+                    app.ext_host = Some((controller, webview));
+                    app.log_line("Host ekstensi WebView2 siap (profil default)");
+                    if app.ext_wanted {
+                        app.ensure_extension_host();
+                    }
+                }
+                Err(e) => {
+                    app.ext_status = format!("Host ekstensi gagal: {e}");
+                    app.log_line(&app.ext_status.clone());
+                }
+            }
+            app.invalidate();
+        }
+        EngineEvent::ExtHostReady(Err(e)) => {
+            app.ext_host_pending = false;
+            app.ext_status = e;
+            app.log_line(&app.ext_status.clone());
+            app.invalidate();
+        }
+        EngineEvent::ExtensionsListed(Ok(list)) => {
+            app.extensions = list.iter().map(|(ext, _)| ext.clone()).collect();
+            extensions::sort_extensions(&mut app.extensions);
+            app.ext_handles = list
+                .into_iter()
+                .map(|(ext, handle)| (ext.id, handle))
+                .collect();
+            app.ext_status = extensions::summary_text(&app.extensions);
+            app.log_line(&format!("Ekstensi profil dimuat: {}", app.ext_status));
+            app.invalidate();
+        }
+        EngineEvent::ExtensionsListed(Err(e)) => {
+            app.ext_status = e;
+            app.log_line(&app.ext_status.clone());
+            app.invalidate();
+        }
+        EngineEvent::ExtensionAdded(Ok((ext, handle))) => {
+            app.log_line(&format!(
+                "Ekstensi terpasang: {} ({}) aktif={}",
+                ext.name, ext.id, ext.enabled
+            ));
+            app.ext_handles.insert(ext.id.clone(), handle);
+            extensions::upsert(&mut app.extensions, ext);
+            app.ext_status = extensions::summary_text(&app.extensions);
+            app.browser.status = Some("Ekstensi terpasang".into());
+            app.invalidate();
+        }
+        EngineEvent::ExtensionAdded(Err(e)) => {
+            app.ext_status = e;
+            app.browser.status = Some(app.ext_status.clone());
+            app.log_line(&app.ext_status.clone());
+            app.invalidate();
+        }
+        EngineEvent::ExtensionRemoved(id, Ok(())) => {
+            extensions::remove_by_id(&mut app.extensions, &id);
+            app.ext_handles.remove(&id);
+            app.ext_status = extensions::summary_text(&app.extensions);
+            app.log_line(&format!("Ekstensi dihapus: {id}"));
+            app.invalidate();
+        }
+        EngineEvent::ExtensionRemoved(_, Err(e)) => {
+            app.ext_status = e;
+            app.log_line(&app.ext_status.clone());
+            app.invalidate();
+        }
+        EngineEvent::ExtensionToggled(id, enabled, Ok(())) => {
+            extensions::set_enabled(&mut app.extensions, &id, enabled);
+            extensions::sort_extensions(&mut app.extensions);
+            app.ext_status = extensions::summary_text(&app.extensions);
+            app.log_line(&format!("Ekstensi {id} aktif={enabled}"));
+            app.invalidate();
+        }
+        EngineEvent::ExtensionToggled(_, _, Err(e)) => {
+            app.ext_status = e;
+            app.log_line(&app.ext_status.clone());
             app.invalidate();
         }
         EngineEvent::Accelerator(vk, ctrl, shift, alt) => {
