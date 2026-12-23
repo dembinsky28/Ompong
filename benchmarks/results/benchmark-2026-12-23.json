@@ -1,0 +1,741 @@
+{
+  "generatedAt": "2026-12-23T08:06:14.930Z",
+  "host": {
+    "kernel": "7.0.0-58-generic",
+    "cpu": "AMD EPYC 9D25 126-Core Processor",
+    "cpuCount": 4,
+    "totalMemMb": 7998,
+    "note": "VM bersama; beban lain berjalan selama benchmark (lihat hostBefore tiap run). Angka waktu/RAM mengandung derau host."
+  },
+  "ompong": {
+    "binary": "~/workspace/projects/ompong-browser/target/release/ompong",
+    "version": "ompong 0.1.0 (shell Linux, mesin Chromium via CDP)"
+  },
+  "engine": {
+    "binary": "~/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell",
+    "version": "Google Chrome for Testing 160.0.8195.19"
+  },
+  "fixture": {
+    "url": "http://127.0.0.1:32933/page?tab=N",
+    "htmlBytes": 38928,
+    "cssBytes": 4280,
+    "jsBytes": 95,
+    "svgBytes": 127,
+    "svgCount": 6,
+    "jsonBytes": 12291,
+    "cache": "no-store",
+    "note": "Halaman fixture ringan-sedang buatan sendiri, bukan snapshot situs nyata."
+  },
+  "method": {
+    "reps": 5,
+    "settleMs": 2500,
+    "order": "A/B bergantian tiap rep, profil segar tiap run",
+    "startDefinition": "Ompong: spawn -> OMPONG_URL tercetak + GET /api/state 200 (termasuk pembuatan tab beranda awal). Chromium: spawn -> /json/version menjawab + WebSocket CDP tersambung (target about:blank awal). Definisi tidak identik; Ompong menanggung kerja ekstra tab awal.",
+    "idleDefinition": "Ompong: beranda ompong://home 1 tab. Chromium: about:blank 1 target. Konten idle tidak identik.",
+    "loadDefinition": "Ompong: POST nav/tab-new -> state tab loading=false dan judul fixture (Page.loadEventFired di sisi shell). Chromium: Page.navigate -> Page.loadEventFired. Tab dibuka berurutan satu per satu.",
+    "memory": "Jumlah RSS dan PSS (smaps_rollup) seluruh pohon proses dari /proc setelah settle. PSS adalah angka utama (halaman bersama tidak dihitung ganda).",
+    "chromiumFlags": "Meniru flag mesin Ompong; beda hanya --remote-debugging-port vs --remote-debugging-pipe."
+  },
+  "limits": [
+    "Madify (Windows) TIDAK diukur: tidak bisa jalan di VM Linux ini. Tidak ada klaim vs Madify dari data ini.",
+    "Chromium polos headless-shell bukan Brave/Edge/Chrome desktop: tanpa UI browser, tanpa ekstensi, tanpa layanan akun/sinkronisasi.",
+    "UI shell Ompong tidak dirender jendela host dalam benchmark ini (tidak ada --open), jadi biaya render UI di jendela/browser host tidak terhitung dan RAM Ompong terukur adalah batas bawah untuk pemakaian nyata. Sebaliknya screencast tab aktif Ompong TETAP berjalan (Page.startScreencast jpeg q72 everyNthFrame=1, refresh_screencast di app.rs) walau tidak ada klien UI terhubung, jadi biaya encode frame tab aktif sudah termasuk dalam angka Ompong — dan itu salah satu tersangka overhead muat/CPU per tab.",
+    "Shield Ompong aktif (default) dengan intersepsi Fetch per permintaan; Chromium polos tanpa pemblokir. Selisih muat halaman mencakup biaya fitur itu.",
+    "Tidak ada tab-sleep/discard di kedua sisi selama pengukuran; 10 tab semuanya hidup. Fixture ringan; halaman nyata (YouTube/berita) jauh lebih berat.",
+    "Host VM bersama dan sedang terbebani proses lain; rentang antar-rep menunjukkan deraunya. Jangan kutip median tanpa rentang."
+  ],
+  "disk": {
+    "ompongBinaryBytes": 904224,
+    "engineBinaryBytes": 226336080,
+    "engineDirBytes": 303480141,
+    "distLinuxTarGzBytes": 466130,
+    "distLinuxDirBytes": 966399,
+    "note": "Paket Linux Ompong TIDAK membundel mesin Chromium; ia memakai mesin sistem. Disk mandiri Ompong = shell + mesin; disk marginal bila Chromium/Chrome sudah terpasang = shell saja."
+  },
+  "summary": {
+    "ompong": {
+      "runsOk": 5,
+      "startMs": {
+        "median": 2316,
+        "min": 1887,
+        "max": 2501,
+        "n": 5
+      },
+      "idlePssMb": {
+        "median": 165.9,
+        "min": 135.7,
+        "max": 169,
+        "n": 5
+      },
+      "idleRssMb": {
+        "median": 457.6,
+        "min": 452.3,
+        "max": 459.1,
+        "n": 5
+      },
+      "tabs1PssMb": {
+        "median": 215.7,
+        "min": 182,
+        "max": 219.9,
+        "n": 5
+      },
+      "tabs5PssMb": {
+        "median": 324.5,
+        "min": 283.3,
+        "max": 327,
+        "n": 5
+      },
+      "tabs10PssMb": {
+        "median": 461.5,
+        "min": 409.3,
+        "max": 463.5,
+        "n": 5
+      },
+      "tabs10RssMb": {
+        "median": 1660.9,
+        "min": 1607.5,
+        "max": 1666.6,
+        "n": 5
+      },
+      "tabs10Processes": {
+        "median": 17,
+        "min": 17,
+        "max": 17,
+        "n": 5
+      },
+      "cpuSecTotal": {
+        "median": 3.9,
+        "min": 3.68,
+        "max": 4.54,
+        "n": 5
+      },
+      "loadMsAllTabs": {
+        "median": 1297.5,
+        "min": 913,
+        "max": 2723,
+        "n": 50
+      },
+      "profileBytes": {
+        "median": 1258377,
+        "min": 1258353,
+        "max": 1258377,
+        "n": 5
+      }
+    },
+    "chromium-polos": {
+      "runsOk": 5,
+      "startMs": {
+        "median": 871,
+        "min": 437,
+        "max": 1595,
+        "n": 5
+      },
+      "idlePssMb": {
+        "median": 154.7,
+        "min": 152.4,
+        "max": 155.4,
+        "n": 5
+      },
+      "idleRssMb": {
+        "median": 371.2,
+        "min": 367.7,
+        "max": 372.8,
+        "n": 5
+      },
+      "tabs1PssMb": {
+        "median": 183,
+        "min": 177.5,
+        "max": 185.4,
+        "n": 5
+      },
+      "tabs5PssMb": {
+        "median": 256.3,
+        "min": 249.9,
+        "max": 258.8,
+        "n": 5
+      },
+      "tabs10PssMb": {
+        "median": 347.2,
+        "min": 333.9,
+        "max": 349.1,
+        "n": 5
+      },
+      "tabs10RssMb": {
+        "median": 1450.5,
+        "min": 1411.1,
+        "max": 1469.8,
+        "n": 5
+      },
+      "tabs10Processes": {
+        "median": 15,
+        "min": 15,
+        "max": 15,
+        "n": 5
+      },
+      "cpuSecTotal": {
+        "median": 1.6,
+        "min": 1.52,
+        "max": 1.69,
+        "n": 5
+      },
+      "loadMsAllTabs": {
+        "median": 407.5,
+        "min": 218,
+        "max": 699,
+        "n": 50
+      },
+      "profileBytes": {
+        "median": 1256172,
+        "min": 1256172,
+        "max": 1256172,
+        "n": 5
+      }
+    }
+  },
+  "runs": [
+    {
+      "browser": "ompong",
+      "rep": 1,
+      "loadsMs": [
+        1344,
+        1388,
+        1286,
+        1714,
+        1178,
+        1201,
+        1816,
+        1395,
+        1898,
+        913
+      ],
+      "stages": {
+        "idle": {
+          "processes": 8,
+          "rssMb": 455.2,
+          "pssMb": 165.9,
+          "cpuSec": 0.31
+        },
+        "tabs1": {
+          "processes": 8,
+          "rssMb": 527.9,
+          "pssMb": 215.7,
+          "cpuSec": 0.61
+        },
+        "tabs5": {
+          "processes": 12,
+          "rssMb": 1024.7,
+          "pssMb": 324.5,
+          "cpuSec": 2.03
+        },
+        "tabs10": {
+          "processes": 17,
+          "rssMb": 1639.4,
+          "pssMb": 454.3,
+          "cpuSec": 3.91
+        }
+      },
+      "errors": [],
+      "startMs": 2501,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1258377,
+      "hostBefore": {
+        "loadavg": [
+          0.65,
+          3.01,
+          1.95
+        ],
+        "freememMb": 1337
+      }
+    },
+    {
+      "browser": "chromium-polos",
+      "rep": 1,
+      "loadsMs": [
+        401,
+        407,
+        384,
+        218,
+        318,
+        516,
+        383,
+        412,
+        302,
+        299
+      ],
+      "stages": {
+        "idle": {
+          "processes": 6,
+          "rssMb": 371.2,
+          "pssMb": 154.7,
+          "cpuSec": 0.21
+        },
+        "tabs1": {
+          "processes": 6,
+          "rssMb": 421,
+          "pssMb": 182.1,
+          "cpuSec": 0.31
+        },
+        "tabs5": {
+          "processes": 10,
+          "rssMb": 879.3,
+          "pssMb": 255,
+          "cpuSec": 0.82
+        },
+        "tabs10": {
+          "processes": 15,
+          "rssMb": 1421.7,
+          "pssMb": 333.9,
+          "cpuSec": 1.52
+        }
+      },
+      "errors": [],
+      "startMs": 1223,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1256172,
+      "hostBefore": {
+        "loadavg": [
+          3.06,
+          3.27,
+          2.07
+        ],
+        "freememMb": 752
+      }
+    },
+    {
+      "browser": "chromium-polos",
+      "rep": 2,
+      "loadsMs": [
+        489,
+        409,
+        693,
+        325,
+        506,
+        499,
+        409,
+        510,
+        400,
+        224
+      ],
+      "stages": {
+        "idle": {
+          "processes": 6,
+          "rssMb": 367.7,
+          "pssMb": 152.4,
+          "cpuSec": 0.19
+        },
+        "tabs1": {
+          "processes": 6,
+          "rssMb": 414,
+          "pssMb": 177.5,
+          "cpuSec": 0.3
+        },
+        "tabs5": {
+          "processes": 10,
+          "rssMb": 856.6,
+          "pssMb": 249.9,
+          "cpuSec": 0.91
+        },
+        "tabs10": {
+          "processes": 15,
+          "rssMb": 1411.1,
+          "pssMb": 340.9,
+          "cpuSec": 1.68
+        }
+      },
+      "errors": [],
+      "startMs": 1595,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1256172,
+      "hostBefore": {
+        "loadavg": [
+          6.83,
+          4.11,
+          2.38
+        ],
+        "freememMb": 653
+      }
+    },
+    {
+      "browser": "ompong",
+      "rep": 2,
+      "loadsMs": [
+        1404,
+        1282,
+        1471,
+        1622,
+        971,
+        2382,
+        1213,
+        1992,
+        1581,
+        1487
+      ],
+      "stages": {
+        "idle": {
+          "processes": 8,
+          "rssMb": 452.3,
+          "pssMb": 165.6,
+          "cpuSec": 0.37
+        },
+        "tabs1": {
+          "processes": 8,
+          "rssMb": 524.6,
+          "pssMb": 214.2,
+          "cpuSec": 0.72
+        },
+        "tabs5": {
+          "processes": 12,
+          "rssMb": 1019.5,
+          "pssMb": 322.5,
+          "cpuSec": 2.04
+        },
+        "tabs10": {
+          "processes": 17,
+          "rssMb": 1607.5,
+          "pssMb": 409.3,
+          "cpuSec": 4.25
+        }
+      },
+      "errors": [],
+      "startMs": 2407,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1258377,
+      "hostBefore": {
+        "loadavg": [
+          10.4,
+          5.18,
+          2.78
+        ],
+        "freememMb": 790
+      }
+    },
+    {
+      "browser": "ompong",
+      "rep": 3,
+      "loadsMs": [
+        1497,
+        1199,
+        1699,
+        1105,
+        1300,
+        1200,
+        1929,
+        1073,
+        1197,
+        2723
+      ],
+      "stages": {
+        "idle": {
+          "processes": 8,
+          "rssMb": 459.1,
+          "pssMb": 135.7,
+          "cpuSec": 0.37
+        },
+        "tabs1": {
+          "processes": 8,
+          "rssMb": 533,
+          "pssMb": 182,
+          "cpuSec": 0.74
+        },
+        "tabs5": {
+          "processes": 12,
+          "rssMb": 1038.7,
+          "pssMb": 283.3,
+          "cpuSec": 2.26
+        },
+        "tabs10": {
+          "processes": 17,
+          "rssMb": 1665.8,
+          "pssMb": 463.5,
+          "cpuSec": 4.54
+        }
+      },
+      "errors": [],
+      "startMs": 2316,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1258353,
+      "hostBefore": {
+        "loadavg": [
+          13.64,
+          6.44,
+          3.27
+        ],
+        "freememMb": 810
+      }
+    },
+    {
+      "browser": "chromium-polos",
+      "rep": 3,
+      "loadsMs": [
+        598,
+        403,
+        392,
+        577,
+        414,
+        602,
+        474,
+        404,
+        502,
+        328
+      ],
+      "stages": {
+        "idle": {
+          "processes": 6,
+          "rssMb": 372.8,
+          "pssMb": 155.4,
+          "cpuSec": 0.15
+        },
+        "tabs1": {
+          "processes": 6,
+          "rssMb": 424.9,
+          "pssMb": 185.4,
+          "cpuSec": 0.31
+        },
+        "tabs5": {
+          "processes": 10,
+          "rssMb": 889.7,
+          "pssMb": 258.8,
+          "cpuSec": 0.88
+        },
+        "tabs10": {
+          "processes": 15,
+          "rssMb": 1469.8,
+          "pssMb": 349.1,
+          "cpuSec": 1.55
+        }
+      },
+      "errors": [],
+      "startMs": 437,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1256172,
+      "hostBefore": {
+        "loadavg": [
+          14.42,
+          7.31,
+          3.66
+        ],
+        "freememMb": 1644
+      }
+    },
+    {
+      "browser": "chromium-polos",
+      "rep": 4,
+      "loadsMs": [
+        447,
+        473,
+        391,
+        444,
+        255,
+        294,
+        408,
+        419,
+        407,
+        603
+      ],
+      "stages": {
+        "idle": {
+          "processes": 6,
+          "rssMb": 371.3,
+          "pssMb": 154.7,
+          "cpuSec": 0.26
+        },
+        "tabs1": {
+          "processes": 6,
+          "rssMb": 421.9,
+          "pssMb": 183,
+          "cpuSec": 0.4
+        },
+        "tabs5": {
+          "processes": 10,
+          "rssMb": 883.3,
+          "pssMb": 256.3,
+          "cpuSec": 0.94
+        },
+        "tabs10": {
+          "processes": 15,
+          "rssMb": 1460,
+          "pssMb": 347.4,
+          "cpuSec": 1.69
+        }
+      },
+      "errors": [],
+      "startMs": 871,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1256172,
+      "hostBefore": {
+        "loadavg": [
+          15.64,
+          8.07,
+          3.99
+        ],
+        "freememMb": 1154
+      }
+    },
+    {
+      "browser": "ompong",
+      "rep": 4,
+      "loadsMs": [
+        998,
+        1001,
+        1004,
+        1295,
+        1335,
+        1414,
+        1496,
+        1213,
+        1180,
+        1204
+      ],
+      "stages": {
+        "idle": {
+          "processes": 8,
+          "rssMb": 458.7,
+          "pssMb": 169,
+          "cpuSec": 0.34
+        },
+        "tabs1": {
+          "processes": 8,
+          "rssMb": 533.8,
+          "pssMb": 219.9,
+          "cpuSec": 0.71
+        },
+        "tabs5": {
+          "processes": 12,
+          "rssMb": 1036.6,
+          "pssMb": 327,
+          "cpuSec": 1.96
+        },
+        "tabs10": {
+          "processes": 17,
+          "rssMb": 1666.6,
+          "pssMb": 461.5,
+          "cpuSec": 3.69
+        }
+      },
+      "errors": [],
+      "startMs": 1887,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1258377,
+      "hostBefore": {
+        "loadavg": [
+          16.66,
+          8.78,
+          4.31
+        ],
+        "freememMb": 3382
+      }
+    },
+    {
+      "browser": "ompong",
+      "rep": 5,
+      "loadsMs": [
+        1210,
+        1101,
+        1094,
+        2610,
+        1280,
+        1692,
+        1090,
+        1218,
+        1605,
+        1403
+      ],
+      "stages": {
+        "idle": {
+          "processes": 8,
+          "rssMb": 457.6,
+          "pssMb": 169,
+          "cpuSec": 0.33
+        },
+        "tabs1": {
+          "processes": 8,
+          "rssMb": 530.3,
+          "pssMb": 217.6,
+          "cpuSec": 0.65
+        },
+        "tabs5": {
+          "processes": 12,
+          "rssMb": 1033.2,
+          "pssMb": 326.5,
+          "cpuSec": 2.01
+        },
+        "tabs10": {
+          "processes": 17,
+          "rssMb": 1660.9,
+          "pssMb": 461.8,
+          "cpuSec": 3.68
+        }
+      },
+      "errors": [],
+      "startMs": 1984,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1258377,
+      "hostBefore": {
+        "loadavg": [
+          16.96,
+          9.59,
+          4.72
+        ],
+        "freememMb": 2946
+      }
+    },
+    {
+      "browser": "chromium-polos",
+      "rep": 5,
+      "loadsMs": [
+        699,
+        395,
+        498,
+        396,
+        297,
+        405,
+        400,
+        497,
+        506,
+        293
+      ],
+      "stages": {
+        "idle": {
+          "processes": 6,
+          "rssMb": 370,
+          "pssMb": 154.6,
+          "cpuSec": 0.22
+        },
+        "tabs1": {
+          "processes": 6,
+          "rssMb": 420.7,
+          "pssMb": 183.1,
+          "cpuSec": 0.35
+        },
+        "tabs5": {
+          "processes": 10,
+          "rssMb": 878.6,
+          "pssMb": 256.5,
+          "cpuSec": 0.93
+        },
+        "tabs10": {
+          "processes": 15,
+          "rssMb": 1450.5,
+          "pssMb": 347.2,
+          "cpuSec": 1.63
+        }
+      },
+      "errors": [],
+      "startMs": 584,
+      "engineProduct": "HeadlessChrome/160.0.8195.19",
+      "profileBytes": 1256172,
+      "hostBefore": {
+        "loadavg": [
+          12.54,
+          9.26,
+          4.77
+        ],
+        "freememMb": 2923
+      }
+    }
+  ],
+  "caveatsAddedAfterRun": [
+    "Biner target/release/ompong berubah di tengah benchmark oleh kerja paralel lain di VM yang sama: 900528 B pada uji coba 1 rep sebelum run ini, 904224 B (mtime 2026-12-23 15:03 WIB) saat ukuran disk dicatat sesudah run. Rep awal dan akhir mungkin memakai build yang sedikit berbeda; selisih ukuran 0,4%.",
+    "Load average host selama run 0,65-16,96 (VM bersama, agen lain bekerja paralel). Waktu start/muat mengandung derau besar; RAM PSS jauh lebih stabil antar-rep daripada waktu."
+  ]
+}
