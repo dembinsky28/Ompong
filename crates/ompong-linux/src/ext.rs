@@ -6,7 +6,14 @@
 //! - content_scripts: matches (pola skema/host/path dengan `*`), js, run_at
 //!   document_start/document_end/document_idle (didekati: bootstrap di awal
 //!   dokumen, eksekusi menunggu DOMContentLoaded kecuali document_start).
-//!   Script berjalan di main world halaman, BUKAN isolated world Chrome.
+//!   Script berjalan di isolated world CDP (`EXT_WORLD`, worldName pada
+//!   Page.addScriptToEvaluateOnNewDocument): DOM bersama halaman, tetapi
+//!   global JS terpisah dari main world, jadi token per-ekstensi di shim,
+//!   `__ompongDeliver`, dan `chrome.*` tidak terlihat JS halaman. Popup
+//!   tetap main world di halaman ekstensi sendiri (disuntikkan server).
+//!   Batas jujur: satu isolated world bersama untuk semua ekstensi (bukan
+//!   per-ekstensi seperti Chrome), jadi content script ekstensi lain di
+//!   world yang sama masih bisa melihat shim/listener bersama.
 //! - action.default_popup / browser_action.default_popup: popup.html
 //!   ditampilkan di panel shell dengan shim chrome.*.
 //! - chrome.storage.local get/set/remove (tersimpan di profil), callback
@@ -20,7 +27,8 @@
 //!
 //! TIDAK didukung: service worker/background, declarativeNetRequest,
 //! webRequest, scripting API, side panel, options page runtime, Chrome Web
-//! Store langsung, isolated world, host permission enforcement penuh.
+//! Store langsung, isolated world per-ekstensi, host permission
+//! enforcement penuh.
 //! Mesin chrome-headless-shell tidak memuat ekstensi Chrome; subset ini
 //! dijalankan shell sendiri agar perilaku di atas benar-benar terbukti.
 
@@ -31,6 +39,11 @@ use ompong_core::json::{parse, Json};
 use ompong_core::sha256::sha256;
 use std::path::{Path, PathBuf};
 
+/// Nama isolated world CDP untuk bootstrap+shim+content script semua
+/// ekstensi. Event Runtime.executionContextCreated dengan nama ini dan
+/// auxData.isDefault=false dilacak shell per tab untuk deliver pesan.
+pub const EXT_WORLD: &str = "ompong-ext";
+
 /// ID gaya Chrome: 32 huruf a-p dari hash.
 pub fn extension_id(name: &str, source_path: &str) -> String {
     let digest = sha256(format!("{name}\n{source_path}").as_bytes());
@@ -40,6 +53,39 @@ pub fn extension_id(name: &str, source_path: &str) -> String {
         .take(32)
         .map(|nibble| char::from(b'a' + nibble))
         .collect()
+}
+
+/// Token API untuk SATU ekstensi, diturunkan dari rahasia sesi ekstensi
+/// (master) yang tidak pernah disuntikkan ke halaman/popup mana pun.
+/// Shim ekstensi A hanya memegang token A: token itu tidak sah untuk
+/// berkas maupun `storage`/API ekstensi B (re-audit Seno temuan 2).
+/// Master acak 128-bit per sesi; turunan SHA-256 berlabel domain.
+pub fn ext_token_for(master_secret: &str, ext_id: &str) -> String {
+    let digest = sha256(format!("ompong-ext-token-v1\0{master_secret}\0{ext_id}").as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Selesaikan `rel` di dalam `base` dengan aman (re-audit Seno temuan 1).
+/// Tolak (403): kosong, absolut (`/etc/...` hasil `//` di URL), komponen
+/// kosong (double-slash), `.`/`..`, backslash/NUL, dan hasil kanonis yang
+/// keluar dari folder dasar kanonis — termasuk lewat symlink di dalam
+/// folder yang menunjuk keluar. Berkas/folder dasar tidak ada -> 404.
+/// Symlink yang tetap menunjuk ke dalam folder dasar diizinkan.
+pub fn resolve_inside(base: &Path, rel: &str) -> Result<PathBuf, u16> {
+    if rel.is_empty() || rel.starts_with('/') || rel.contains('\\') || rel.contains('\0') {
+        return Err(403);
+    }
+    for component in rel.split('/') {
+        if component.is_empty() || component == "." || component == ".." {
+            return Err(403);
+        }
+    }
+    let base_canon = std::fs::canonicalize(base).map_err(|_| 404u16)?;
+    let target = std::fs::canonicalize(base_canon.join(rel)).map_err(|_| 404u16)?;
+    if target == base_canon || !target.starts_with(&base_canon) {
+        return Err(403);
+    }
+    Ok(target)
 }
 
 /// Cocokkan match pattern Chrome subset: `<scheme>://<host><path>`,
@@ -156,6 +202,11 @@ fn copy_dir(src: &Path, dst: &Path) -> Result<(), String> {
         }
         let from = entry.path();
         let to = dst.join(&name);
+        // Jangan ikuti symlink dari folder sumber: isinya bisa berkas di
+        // luar folder ekstensi yang lalu tersaji sebagai berkas ekstensi.
+        if entry.file_type().map(|t| t.is_symlink()).unwrap_or(true) {
+            continue;
+        }
         if from.is_dir() {
             copy_dir(&from, &to)?;
         } else if from.is_file() {
@@ -248,12 +299,17 @@ pub fn shim_js(ext_id: &str, api_base: &str, token: &str, name: &str, version: &
 
 /// Bootstrap content script untuk satu tab: berisi semua ekstensi aktif,
 /// memeriksa match pattern di sisi JS terhadap location.href saat dokumen
-/// mulai, lalu menjalankan script sesuai run_at.
+/// mulai, lalu menjalankan script sesuai run_at. Didaftarkan shell dengan
+/// worldName `EXT_WORLD`, jadi seluruh bootstrap ini (termasuk token di
+/// shim) hanya hidup di isolated world, bukan main world halaman.
+/// `master_secret` tidak
+/// pernah masuk bootstrap: tiap shim hanya menerima token ekstensinya
+/// sendiri (`ext_token_for`).
 pub fn bootstrap_js(
     profile_dir: &Path,
     extensions: &[ExtRecord],
     api_base: &str,
-    token: &str,
+    master_secret: &str,
 ) -> String {
     let mut out = format!(
         "(function(){{ if(window.__ompongBootstrap) return; window.__ompongBootstrap=true;\n\
@@ -282,10 +338,19 @@ pub fn bootstrap_js(
             let files = script.get("js").map(Json::string_list).unwrap_or_default();
             let run_at = jsonx::get_str(script, "run_at").unwrap_or("document_idle");
             let mut code = String::new();
-            code.push_str(&shim_js(&ext.id, api_base, token, &ext.name, &ext.version));
+            code.push_str(&shim_js(
+                &ext.id,
+                api_base,
+                &ext_token_for(master_secret, &ext.id),
+                &ext.name,
+                &ext.version,
+            ));
             code.push('\n');
             for file in &files {
-                let path = ext_dir(profile_dir, ext).join(file);
+                // Path js dari manifest tidak boleh keluar folder ekstensi.
+                let Ok(path) = resolve_inside(&ext_dir(profile_dir, ext), file) else {
+                    continue;
+                };
                 if let Ok(text) = std::fs::read_to_string(&path) {
                     code.push_str(&format!(
                         "try{{\n{text}\n}}catch(e){{console.error('[ompong-ext {}]',e);}}\n",
@@ -316,6 +381,55 @@ pub fn bootstrap_js(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ext_token_per_ekstensi() {
+        let master = "rahasia-sesi-uji";
+        let a = ext_token_for(master, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        let b = ext_token_for(master, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        // Stabil untuk id yang sama, berbeda antar-ekstensi, dan bukan master.
+        assert_eq!(a, ext_token_for(master, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+        assert_ne!(a, b);
+        assert_ne!(a, master);
+        assert_eq!(a.len(), 64);
+        // Master sesi lain -> token lain (token sesi lama tidak berlaku).
+        assert_ne!(
+            a,
+            ext_token_for("master-lain", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+        );
+    }
+
+    #[test]
+    fn resolve_inside_tolak_keluar_folder() {
+        let base = std::env::temp_dir().join(format!("ompong-ext-uji-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("sub")).unwrap();
+        std::fs::write(base.join("popup.html"), "<html></html>").unwrap();
+        std::fs::write(base.join("sub/app.js"), "1").unwrap();
+        // Berkas sah tetap lolos.
+        assert!(resolve_inside(&base, "popup.html").is_ok());
+        assert!(resolve_inside(&base, "sub/app.js").is_ok());
+        // Probe auditor: file absolut hasil double-slash di URL.
+        assert_eq!(resolve_inside(&base, "/etc/hostname"), Err(403));
+        assert_eq!(resolve_inside(&base, "a/../../etc/hostname"), Err(403));
+        assert_eq!(resolve_inside(&base, "../popup.html"), Err(403));
+        assert_eq!(resolve_inside(&base, "sub//app.js"), Err(403));
+        assert_eq!(resolve_inside(&base, "./popup.html"), Err(403));
+        assert_eq!(resolve_inside(&base, ""), Err(403));
+        assert_eq!(resolve_inside(&base, "tidak-ada.js"), Err(404));
+        #[cfg(unix)]
+        {
+            // Symlink di dalam folder menunjuk keluar -> ditolak.
+            std::os::unix::fs::symlink("/etc/hostname", base.join("tautan-keluar")).unwrap();
+            assert_eq!(resolve_inside(&base, "tautan-keluar"), Err(403));
+            std::os::unix::fs::symlink("/etc", base.join("tautan-dir")).unwrap();
+            assert_eq!(resolve_inside(&base, "tautan-dir/hostname"), Err(403));
+            // Symlink yang tetap di dalam folder -> diizinkan.
+            std::os::unix::fs::symlink("popup.html", base.join("tautan-dalam")).unwrap();
+            assert!(resolve_inside(&base, "tautan-dalam").is_ok());
+        }
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn match_patterns() {
