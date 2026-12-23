@@ -40,6 +40,17 @@ pub struct Tab {
     pub blocked: Vec<BlockedReq>,
     pub bootstrap_id: Option<String>,
     pub screencasting: bool,
+    /// Konteks eksekusi isolated world ekstensi (`ext::EXT_WORLD`) per
+    /// frame di tab ini, dilacak dari Runtime.executionContextCreated.
+    /// Dipakai deliver runtime.sendMessage agar evaluate berjalan di
+    /// isolated world, bukan main world halaman.
+    pub ext_contexts: Vec<ExtContext>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExtContext {
+    pub frame_id: String,
+    pub context_id: i64,
 }
 
 impl Tab {
@@ -58,7 +69,7 @@ pub struct App {
     pub private_context: Option<String>,
     pub viewport: (u32, u32),
     pub api_base: String,
-    pub ext_token: String,
+    pub ext_secret: String,
     pub engine_product: String,
     pub counters: TabCounters,
     pub subscribers: Vec<mpsc::Sender<String>>,
@@ -77,7 +88,7 @@ impl Shared {
         store: Store,
         api_base: String,
         _token: String,
-        ext_token: String,
+        ext_secret: String,
     ) -> Shared {
         let (shield, rejected) = Shield::from_list(FILTER_LIST);
         let rule_counts = shield.rule_counts();
@@ -98,7 +109,7 @@ impl Shared {
                 private_context: None,
                 viewport: (1280, 800),
                 api_base,
-                ext_token,
+                ext_secret,
                 engine_product: String::new(),
                 counters: TabCounters::default(),
                 subscribers: Vec::new(),
@@ -182,6 +193,12 @@ impl Shared {
         let _ = self
             .cdp
             .call(sid, "Page.enable", jsonx::obj(vec![]), CDP_TIMEOUT);
+        // Runtime.enable per sesi tab: tanpa ini event
+        // executionContextCreated/Destroyed isolated world ekstensi tidak
+        // dikirim mesin, dan deliver pesan tidak punya contextId.
+        let _ = self
+            .cdp
+            .call(sid, "Runtime.enable", jsonx::obj(vec![]), CDP_TIMEOUT);
         let _ = self.cdp.call(
             sid,
             "Fetch.enable",
@@ -216,6 +233,7 @@ impl Shared {
                 blocked: Vec::new(),
                 bootstrap_id,
                 screencasting: false,
+                ext_contexts: Vec::new(),
             });
             app.active = id;
             id
@@ -508,16 +526,32 @@ impl Shared {
         Ok(())
     }
 
+    /// Evaluate di main world tab (API shell, judul, kosmetik Shield).
     pub fn evaluate(&self, id: u64, expression: &str) -> Result<Json, String> {
         let (session, _, _) = self.tab_session(id).ok_or("tab tidak ditemukan")?;
+        self.evaluate_in(&session, None, expression)
+    }
+
+    /// Evaluate di sesi tab; `context_id` Some = isolated world ekstensi
+    /// konteks itu, None = main world halaman.
+    fn evaluate_in(
+        &self,
+        session: &str,
+        context_id: Option<i64>,
+        expression: &str,
+    ) -> Result<Json, String> {
+        let mut params = vec![
+            ("expression", jsonx::s(expression)),
+            ("returnByValue", jsonx::b(true)),
+            ("awaitPromise", jsonx::b(true)),
+        ];
+        if let Some(context_id) = context_id {
+            params.push(("contextId", jsonx::n(context_id as f64)));
+        }
         let result = self.cdp.call(
-            Some(&session),
+            Some(session),
             "Runtime.evaluate",
-            jsonx::obj(vec![
-                ("expression", jsonx::s(expression)),
-                ("returnByValue", jsonx::b(true)),
-                ("awaitPromise", jsonx::b(true)),
-            ]),
+            jsonx::obj(params),
             CDP_TIMEOUT,
         )?;
         if let Some(exc) = result.get("exceptionDetails") {
@@ -620,15 +654,22 @@ impl Shared {
                 &app.store.profile_dir,
                 &app.store.extensions,
                 &app.api_base,
-                &app.ext_token,
+                &app.ext_secret,
             )
         };
+        // worldName: bootstrap+shim+content script berjalan di isolated
+        // world CDP (DOM bersama halaman, global JS terpisah). Token
+        // per-ekstensi di shim, __ompongDeliver, dan chrome.* tidak
+        // terlihat/tercuri JS main world halaman yang cocok match pattern.
         let result = self
             .cdp
             .call(
                 Some(session),
                 "Page.addScriptToEvaluateOnNewDocument",
-                jsonx::obj(vec![("source", jsonx::s(&script))]),
+                jsonx::obj(vec![
+                    ("source", jsonx::s(&script)),
+                    ("worldName", jsonx::s(ext::EXT_WORLD)),
+                ]),
                 CDP_TIMEOUT,
             )
             .ok()?;
@@ -797,19 +838,62 @@ impl Shared {
                     ("extId", jsonx::s(ext_id)),
                     ("message", message.clone()),
                 ]));
-                let active = self.active_id();
                 let expr = format!(
                     "window.__ompongDeliver ? window.__ompongDeliver({}, {}) : null",
                     jsonx::to_string(&jsonx::s(ext_id)),
                     jsonx::to_string(&message)
                 );
-                match self.evaluate(active, &expr) {
-                    Ok(v) => Ok(v),
-                    Err(_) => Ok(Json::Null),
+                // Deliver HANYA ke isolated world tab sasaran (contextId
+                // terlacak). Tanpa konteks terlacak tidak ada fallback
+                // main world: halaman bisa memasang __ompongDeliver
+                // palsu dan menerima pesan ekstensi.
+                match self.deliver_target() {
+                    Some((session, context_id)) => {
+                        match self.evaluate_in(&session, Some(context_id), &expr) {
+                            Ok(v) => Ok(v),
+                            Err(_) => Ok(Json::Null),
+                        }
+                    }
+                    None => Ok(Json::Null),
                 }
             }
             other => Err(format!("metode ekstensi tidak didukung subset: {other}")),
         }
+    }
+
+    /// Sasaran deliver runtime.sendMessage: (sesi, contextId isolated
+    /// world frame utama) tab aktif. Bila tab aktif adalah halaman
+    /// ekstensi sendiri (popup dibuka sebagai tab) atau halaman
+    /// internal, sasaran adalah tab web terakhir yang bukan halaman
+    /// ekstensi/internal — popup tidak boleh menerima pesannya sendiri;
+    /// pada popup iframe UI tab aktif memang tetap tab konten.
+    fn deliver_target(&self) -> Option<(String, i64)> {
+        let app = self.app.lock().unwrap();
+        let ext_prefix = format!("{}/ext/", app.api_base);
+        let is_web = |t: &Tab| {
+            (t.url.starts_with("http://") || t.url.starts_with("https://"))
+                && !t.url.starts_with(&ext_prefix)
+        };
+        let tab = app
+            .tabs
+            .iter()
+            .find(|t| t.id == app.active && is_web(t))
+            .or_else(|| app.tabs.iter().rev().find(|t| is_web(t)))?;
+        // Frame utama diutamakan; subframe hanya bila frame utama belum
+        // diketahui dan hanya ada satu konteks, atau sebagai cadangan
+        // terakhir konteks paling baru.
+        let context = tab
+            .ext_contexts
+            .iter()
+            .find(|c| !tab.main_frame.is_empty() && c.frame_id == tab.main_frame)
+            .or_else(|| {
+                if tab.ext_contexts.len() == 1 {
+                    tab.ext_contexts.first()
+                } else {
+                    tab.ext_contexts.last()
+                }
+            })?;
+        Some((tab.session.clone(), context.context_id))
     }
 
     // ---------- sesi & state ----------
@@ -1058,6 +1142,52 @@ impl Shared {
         let params = msg.get("params").cloned().unwrap_or(Json::Null);
         let session = jsonx::get_str(msg, "sessionId").unwrap_or("").to_string();
         match method {
+            "Runtime.executionContextCreated" => {
+                // Hanya isolated world ekstensi kita: nama world cocok
+                // dan auxData.isDefault=false (main world isDefault=true).
+                if let Some(context) = params.get("context") {
+                    let aux = context.get("auxData");
+                    let is_default = aux
+                        .and_then(|a| jsonx::get_bool(a, "isDefault"))
+                        .unwrap_or(true);
+                    if jsonx::get_str(context, "name") == Some(ext::EXT_WORLD) && !is_default {
+                        if let Some(context_id) = jsonx::get_f64(context, "id") {
+                            let frame_id = aux
+                                .and_then(|a| jsonx::get_str(a, "frameId"))
+                                .unwrap_or("")
+                                .to_string();
+                            let mut app = self.app.lock().unwrap();
+                            if let Some(tab) = app.tabs.iter_mut().find(|t| t.session == session) {
+                                // Satu konteks per frame: dokumen baru di
+                                // frame sama menggantikan konteks lama.
+                                tab.ext_contexts.retain(|c| {
+                                    c.frame_id != frame_id && c.context_id != context_id as i64
+                                });
+                                tab.ext_contexts.push(ExtContext {
+                                    frame_id,
+                                    context_id: context_id as i64,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            "Runtime.executionContextDestroyed" => {
+                if let Some(context_id) = jsonx::get_f64(&params, "executionContextId") {
+                    let mut app = self.app.lock().unwrap();
+                    if let Some(tab) = app.tabs.iter_mut().find(|t| t.session == session) {
+                        tab.ext_contexts
+                            .retain(|c| c.context_id != context_id as i64);
+                    }
+                }
+            }
+            "Runtime.executionContextsCleared" => {
+                // Navigasi dokumen baru: semua konteks lama sesi ini mati.
+                let mut app = self.app.lock().unwrap();
+                if let Some(tab) = app.tabs.iter_mut().find(|t| t.session == session) {
+                    tab.ext_contexts.clear();
+                }
+            }
             "Fetch.requestPaused" => self.on_fetch_paused(&session, &params),
             "Page.frameNavigated" => {
                 if let Some(frame) = params.get("frame") {
@@ -1418,6 +1548,7 @@ pub fn internal_title(url: &str) -> &'static str {
         "ompong://history" => "Riwayat",
         "ompong://downloads" => "Unduhan",
         "ompong://extensions" => "Ekstensi",
+        "ompong://home" => "Tab baru",
         _ => "Beranda",
     }
 }
