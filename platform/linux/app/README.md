@@ -28,8 +28,10 @@ Shell Linux nyata pertama Ompong Browser. Kode di `crates/ompong-linux`
 - Tab privat = browser context CDP terpisah, dibuang saat tab privat
   terakhir ditutup, tidak masuk riwayat.
 - Ekstensi: runtime subset sendiri (mesin headless-shell tidak memuat
-  ekstensi Chrome): unpacked MV3/MV2, content script matches+js di main
-  world, popup action, badge, `chrome.storage.local`,
+  ekstensi Chrome): unpacked MV3/MV2, content script matches+js di
+  isolated world CDP (`ompong-ext`; token/shim/`__ompongDeliver` tidak
+  terlihat JS main world halaman, satu world bersama antar-ekstensi),
+  popup action, badge, `chrome.storage.local`,
   `runtime.sendMessage` popup↔content script, `tabs.query` tab aktif.
   Di luar subset dinyatakan di UI dan `crates/ompong-linux/src/ext.rs`.
 
@@ -44,7 +46,8 @@ platform/linux/app/build.sh          # cargo build --release -p ompong-linux
 ## Uji
 
 ```bash
-python3 platform/linux/app/tests/e2e.py            # 54 pemeriksaan fixture lokal
+python3 platform/linux/app/tests/e2e.py            # 73 pemeriksaan fixture lokal
+python3 platform/linux/app/tests/real_https.py     # situs HTTPS nyata (butuh jaringan)
 cargo test -p ompong-linux -p ompong-core
 python3 platform/linux/app/tests/shot.py URL evidence.png 1440 900 3
 ```
@@ -65,7 +68,12 @@ Mesin Chromium tidak dibundel; syaratnya tertulis di `README-uji.txt`.
 - Mesin headed (chromium desktop/Wayland) belum diuji di VM ini — hanya
   chrome-headless-shell 160; jalur CDP sama, flag `--headless=new`
   ditambah untuk mesin non-shell.
-- Pemblokiran situs nyata (YouTube/Spotify) belum diuji dari shell ini;
-  fixture membuktikan mekanisme, bukan klaim situs.
+- Pemblokiran situs nyata YouTube/Spotify belum diuji dari shell ini;
+  fixture membuktikan mekanisme, bukan klaim situs. Navigasi HTTPS nyata
+  diuji terpisah lewat `tests/real_https.py` (example.com + Wikipedia
+  Indonesia); itu bukti muat halaman https, bukan bukti blokir iklan
+  YouTube/Spotify.
 - Ekstensi Chrome Web Store asli dan API di luar subset belum didukung.
-- Packaging AppImage/Flatpak/deb belum; tar.gz + .desktop saja.
+- Packaging AppImage/Flatpak/deb belum; tar.gz + `install.sh` yang menulis
+  `.desktop` benar (Exec/Icon absolut folder ekstrak) ke folder aplikasi
+  pengguna; `ompong.desktop` di paket hanya template ber-placeholder.
