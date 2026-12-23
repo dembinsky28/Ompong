@@ -16,15 +16,15 @@ use std::time::Duration;
 pub const UI_HTML: &str = include_str!("ui.html");
 pub const LOGO_SVG: &str = include_str!("../../../assets/brand/ompong-logo-dark.svg");
 
-pub fn serve(listener: TcpListener, shared: Arc<Shared>, token: String, ext_token: String) {
+pub fn serve(listener: TcpListener, shared: Arc<Shared>, token: String, ext_secret: String) {
     for stream in listener.incoming() {
         match stream {
             Ok(stream) => {
                 let shared = Arc::clone(&shared);
                 let token = token.clone();
-                let ext_token = ext_token.clone();
+                let ext_secret = ext_secret.clone();
                 std::thread::spawn(move || {
-                    let _ = handle(stream, &shared, &token, &ext_token);
+                    let _ = handle(stream, &shared, &token, &ext_secret);
                 });
             }
             Err(_) => break,
@@ -142,11 +142,24 @@ fn err(stream: &mut TcpStream, message: &str) {
     );
 }
 
+/// Perbandingan token waktu-konstan (panjang sama) agar tidak bocor lewat
+/// timing; panjang berbeda langsung tidak sama.
+fn token_eq(presented: Option<&str>, expected: &str) -> bool {
+    let Some(presented) = presented else {
+        return false;
+    };
+    let (a, b) = (presented.as_bytes(), expected.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
 fn handle(
     mut stream: TcpStream,
     shared: &Arc<Shared>,
     token: &str,
-    ext_token: &str,
+    ext_secret: &str,
 ) -> std::io::Result<()> {
     let Some(req) = read_request(&stream) else {
         return Ok(());
@@ -155,15 +168,47 @@ fn handle(
         respond(&mut stream, "204 No Content", "text/plain", b"");
         return Ok(());
     }
-    let full = req.header("x-ompong-token") == Some(token)
-        || req.query_param("t").as_deref() == Some(token);
-    // Token ekstensi ber-scope sempit: hanya API ekstensi + berkas ekstensi.
-    // Token ini masuk konteks halaman (shim), jadi tidak boleh membuka
-    // API shell lain (eval, quit, tab, unduhan, pengaturan).
-    let ext_scoped = (req.header("x-ompong-token") == Some(ext_token)
-        || req.query_param("t").as_deref() == Some(ext_token))
-        && (req.path == "/api/ext/api" || req.path.starts_with("/ext/"));
-    let authorized = full || ext_scoped;
+    let presented = req
+        .header("x-ompong-token")
+        .map(str::to_string)
+        .or_else(|| req.query_param("t"));
+    let full = token_eq(presented.as_deref(), token);
+    // Token ekstensi PER-EKSTENSI ber-scope sempit (re-audit Seno temuan 2):
+    // token turunan untuk id X hanya sah untuk berkas /ext/X/... dan
+    // /api/ext/api dengan extId X. Token ini masuk konteks halaman (shim),
+    // jadi tidak boleh membuka API shell lain (eval, quit, tab, unduhan,
+    // pengaturan) maupun impersonasi ekstensi lain. Rahasia master
+    // (ext_secret) tidak pernah disuntikkan ke mana pun.
+    let scoped_ext: Option<String> = if full {
+        None
+    } else if req.method == "POST" && req.path == "/api/ext/api" {
+        let body = req.json_body();
+        let ext_id = jsonx::get_str(&body, "extId").unwrap_or("").to_string();
+        if !ext_id.is_empty()
+            && token_eq(
+                presented.as_deref(),
+                &ext::ext_token_for(ext_secret, &ext_id),
+            )
+        {
+            Some(ext_id)
+        } else {
+            None
+        }
+    } else if req.method == "GET" && req.path.starts_with("/ext/") {
+        let id = req.path["/ext/".len()..]
+            .split('/')
+            .next()
+            .unwrap_or("")
+            .to_string();
+        if !id.is_empty() && token_eq(presented.as_deref(), &ext::ext_token_for(ext_secret, &id)) {
+            Some(id)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    let authorized = full || scoped_ext.is_some();
     if !authorized {
         respond(
             &mut stream,
@@ -189,11 +234,16 @@ fn handle(
         ("GET", "/api/state") => ok(&mut stream, shared.state_json()),
         ("GET", "/api/events") => serve_events(&mut stream, shared),
         ("GET", path) if path.starts_with("/ext/") => {
-            serve_ext_file(&mut stream, shared, path, ext_token)
+            serve_ext_file(&mut stream, shared, path, ext_secret)
         }
-        ("POST", path) if path.starts_with("/api/") => {
-            dispatch(&mut stream, shared, path, &req.json_body())
-        }
+        ("POST", path) if path.starts_with("/api/") => dispatch(
+            &mut stream,
+            shared,
+            path,
+            &req.json_body(),
+            scoped_ext.as_deref(),
+            ext_secret,
+        ),
         _ => respond(
             &mut stream,
             "404 Not Found",
@@ -250,17 +300,13 @@ fn serve_events(stream: &mut TcpStream, shared: &Arc<Shared>) {
     }
 }
 
-fn serve_ext_file(stream: &mut TcpStream, shared: &Arc<Shared>, path: &str, token: &str) {
+fn serve_ext_file(stream: &mut TcpStream, shared: &Arc<Shared>, path: &str, ext_secret: &str) {
     // /ext/<id>/<berkas...>
     let rest = &path["/ext/".len()..];
     let Some((id, file)) = rest.split_once('/') else {
         respond(stream, "404 Not Found", "text/plain", b"ekstensi?");
         return;
     };
-    if file.contains("..") {
-        respond(stream, "403 Forbidden", "text/plain", b"jalur tidak sah");
-        return;
-    }
     let (profile, record) = {
         let app = shared.app.lock().unwrap();
         (
@@ -277,14 +323,49 @@ fn serve_ext_file(stream: &mut TcpStream, shared: &Arc<Shared>, path: &str, toke
         );
         return;
     };
-    let full = ext::ext_dir(&profile, &record).join(file);
+    // Re-audit Seno temuan 1 (Critical): jangan pernah join path mentah.
+    // Folder ekstensi kanonis wajib di dalam profil kanonis, dan berkas
+    // kanonis wajib di dalam folder ekstensi (resolve_inside menolak
+    // absolut/double-slash/`..`/symlink keluar). Probe auditor
+    // /ext/<id>//etc/hostname kini 403, bukan 200.
+    let dir = ext::ext_dir(&profile, &record);
+    let inside_profile = match (std::fs::canonicalize(&profile), std::fs::canonicalize(&dir)) {
+        (Ok(profile_canon), Ok(dir_canon)) => dir_canon.starts_with(&profile_canon),
+        _ => false,
+    };
+    if !inside_profile {
+        respond(stream, "403 Forbidden", "text/plain", b"jalur tidak sah");
+        return;
+    }
+    let full = match ext::resolve_inside(&dir, file) {
+        Ok(path) => path,
+        Err(403) => {
+            respond(stream, "403 Forbidden", "text/plain", b"jalur tidak sah");
+            return;
+        }
+        Err(_) => {
+            respond(
+                stream,
+                "404 Not Found",
+                "text/plain",
+                b"berkas ekstensi tidak ada",
+            );
+            return;
+        }
+    };
     match std::fs::read(&full) {
         Ok(bytes) => {
             let content_type = content_type(file);
             if file.ends_with(".html") {
                 let api_base = shared.app.lock().unwrap().api_base.clone();
-                let shim =
-                    ext::shim_js(&record.id, &api_base, token, &record.name, &record.version);
+                // Shim popup hanya menerima token ekstensi ini sendiri.
+                let shim = ext::shim_js(
+                    &record.id,
+                    &api_base,
+                    &ext::ext_token_for(ext_secret, &record.id),
+                    &record.name,
+                    &record.version,
+                );
                 let html = String::from_utf8_lossy(&bytes).into_owned();
                 let injected = if let Some(pos) = html.find("</head>") {
                     format!("{}<script>{}</script>{}", &html[..pos], shim, &html[pos..])
@@ -323,8 +404,25 @@ fn content_type(file: &str) -> &'static str {
     }
 }
 
-fn dispatch(stream: &mut TcpStream, shared: &Arc<Shared>, path: &str, body: &Json) {
+fn dispatch(
+    stream: &mut TcpStream,
+    shared: &Arc<Shared>,
+    path: &str,
+    body: &Json,
+    scoped_ext: Option<&str>,
+    ext_secret: &str,
+) {
     let result: Result<Json, String> = (|| {
+        // Pertahanan berlapis: token per-ekstensi hanya boleh /api/ext/api
+        // untuk id-nya sendiri (otorisasi di handle() adalah gerbang utama).
+        if let Some(scoped) = scoped_ext {
+            if path != "/api/ext/api" {
+                return Err("token ekstensi tidak sah untuk rute ini".into());
+            }
+            if jsonx::get_str(body, "extId").unwrap_or("") != scoped {
+                return Err("token ekstensi tidak sah untuk ekstensi lain".into());
+            }
+        }
         match path {
             "/api/tab/new" => {
                 let url = jsonx::get_str(body, "url");
@@ -454,6 +552,11 @@ fn dispatch(stream: &mut TcpStream, shared: &Arc<Shared>, path: &str, body: &Jso
                     if let Some(v) = jsonx::get_bool(body, "restore_tabs") {
                         s.restore_tabs = v;
                     }
+                    if let Some(v) = jsonx::get_str(body, "wallpaper") {
+                        if matches!(v, "senja" | "malam" | "fajar") {
+                            s.wallpaper = v.into();
+                        }
+                    }
                     app.store.save();
                 }
                 shared.push_state();
@@ -496,6 +599,27 @@ fn dispatch(stream: &mut TcpStream, shared: &Arc<Shared>, path: &str, body: &Jso
                 let method = jsonx::get_str(body, "method").unwrap_or("");
                 let args = body.get("args").cloned().unwrap_or(Json::Null);
                 shared.ext_api(ext_id, method, &args)
+            }
+            "/api/ext/popup-token" => {
+                // Hanya token sesi penuh (scoped ditolak di atas): UI shell
+                // meminta token per-ekstensi untuk URL iframe popup, agar
+                // token sesi penuh tidak ikut masuk konteks popup.
+                let id = jsonx::get_str(body, "id").unwrap_or("");
+                let known = shared
+                    .app
+                    .lock()
+                    .unwrap()
+                    .store
+                    .extensions
+                    .iter()
+                    .any(|e| e.id == id);
+                if !known {
+                    return Err("ekstensi tidak dikenal".into());
+                }
+                Ok(jsonx::obj(vec![(
+                    "token",
+                    jsonx::s(&ext::ext_token_for(ext_secret, id)),
+                )]))
             }
             "/api/tab/eval" => {
                 // API uji/diagnostik lokal (token sesi wajib): evaluasi JS di tab.
