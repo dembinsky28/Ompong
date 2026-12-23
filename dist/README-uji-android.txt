@@ -3,7 +3,7 @@ OMPONG BROWSER 0.1.0 — ANDROID (BUILD UJI DEBUG)
 
 Berkas : Ompong-0.1.0-android.apk
 Ukuran : 82.941 byte (sekitar 81 KB)
-SHA-256: 21d8e342bdd8e02ee22508d3a62b031faff89b2a17973cb69f28085f6df14dd9
+SHA-256: f9e3c4af9fcf4696c786c9282cd2cfc72c79e29eb2d7de30395bac36c03c9524
 Paket  : id.sangdapa.ompong, versionCode 1, versionName 0.1.0
 Syarat : Android 8.0 (API 26) ke atas; target Android 15 (API 35).
          HP uji Bos (Tecno Spark 10 Pro, Android 13, arm64) memenuhi syarat.
@@ -22,7 +22,7 @@ CARA PASANG DI HP
 
 YANG SUDAH TERBUKTI DI VM (BUKAN DI HP)
 ---------------------------------------
-- Unit test logika Shield + normalisasi alamat: 36/36 lulus
+- Unit test logika Shield + normalisasi alamat: 44/44 lulus
   (termasuk naik HTTP->HTTPS non-lokal dan pengecualian localhost)
   (platform/android/app/run-tests.sh; keluaran di bukti/unit-test.txt).
   Daftar filter asli terbaca: 236 aturan jaringan, 28 kosmetik, 2 diabaikan
@@ -104,11 +104,11 @@ BATAS YANG DIKETAHUI (JANGAN DIANGGAP BUG BARU)
   melewatkan pembersihan. Isolasi penuh butuh multi-profile AndroidX
   WebKit/GeckoView (belum ada). Privat juga = riwayat tidak dicatat +
   cache dibersihkan saat tab ditutup.
-- DOM storage privat berbagi: localStorage/IndexedDB (WebStorage global
-  WebView) berbagi antara tab privat dan tab biasa dan TIDAK dibersihkan
-  saat tab privat terakhir ditutup, jadi data DOM storage sesi privat
-  bisa menetap/terbaca tab biasa. "Sesi privat bersih" hanya benar untuk
-  cookie/riwayat/cache, bukan DOM storage.
+- DOM storage privat: localStorage/IndexedDB (WebStorage global WebView)
+  berbagi antara tab privat dan tab biasa SELAMA privat terbuka; saat tab
+  privat terakhir ditutup origin yang tercatat dihapus (deleteOrigin),
+  dengan konsekuensi data origin sama milik tab biasa ikut terhapus.
+  Origin tak tercatat/force-stop bisa tersisa.
 - Situs yang hanya punya HTTP (tanpa HTTPS) tidak akan terbuka: cleartext
   dimatikan kecuali localhost/127.0.0.1. Itu disengaja (audit A-1).
 - Daftar filter awal kecil; sebagian iklan/pelacak akan lolos.
