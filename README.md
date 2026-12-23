@@ -13,16 +13,20 @@
 
 [Home mockup](design/mockups/v2.html) · [Shield panel](design/mockups/v2.html)
 
-**Ompong** is a small, fast browser being built for people with many tabs and
-modest hardware: background tabs sleep and are then discarded from RAM, ads
-and trackers are blocked from the start, Chrome Web Store extensions install
-directly with their full permissions shown in plain language, and there is no
-required account and no Ompong telemetry.
+**Ompong** is a small browser being built for people with many tabs and
+modest hardware. The goal: background tabs sleep and are then discarded
+from RAM, ads and trackers are blocked from the start, extensions install
+with their full permissions shown in plain language, and there is no
+required account and no Ompong telemetry. What exists today is stated
+per OS below — several of those goals are not proven yet.
 
-> **Status: 0.1.0 test packages for Windows/Linux/Android; macOS/iOS foundations. Not a final release.** Design, brand, a tested
-> platform-independent Rust core, and a functional Chromium prototype shell
-> exist; the E2E proof is in [docs/bukti-fungsi.md](docs/bukti-fungsi.md)
-> (`./tests/e2e/run.sh`). There is no installable native browser yet,
+> **Status: 0.1.0 test packages for Windows/Linux/Android; macOS/iOS
+> foundations only. Not a final release.** A tested platform-independent
+> Rust core, a Linux shell over a system Chromium engine, a native Windows
+> WebView2 shell, and an Android WebView app exist as test packages
+> (honest per-OS status: `dist/README-uji.txt`, proof:
+> [docs/bukti-fungsi.md](docs/bukti-fungsi.md)). Windows and Android have
+> no runtime proof on real devices yet, macOS/iOS have not been compiled,
 > and no performance claim is made until the benchmark in
 > [benchmarks/](benchmarks/README.md) proves it against Madify, Edge, Brave,
 > and Firefox on the same machine.
@@ -32,22 +36,18 @@ required account and no Ompong telemetry.
 One shared Rust core, one engine adapter per OS, chosen for extension
 support first — not one engine forced everywhere:
 
-| OS | Engine adapter | Extensions, honestly |
+| OS | What exists in 0.1.0 | Extensions, honestly |
 |---|---|---|
-| Windows | WebView2 (Chromium) + native Rust shell | Manifest V3 from the Chrome Web Store, with Ompong-built toolbar/popup/permissions UI |
-| Linux | CEF Chrome-style / Chromium shell | Chrome extensions via the Chrome layer; compatibility proven per extension |
-| macOS | CEF Chrome-style / Chromium shell | Chrome extensions via the Chrome layer; compatibility proven per extension |
-| Android | Chromium-based or GeckoView (spike decides) | Target: installable WebExtensions/Chrome-style extensions; system WebView alone cannot do this |
-| iOS | WKWebView (App Store requirement) + Safari Web Extension converter | Converted subset only; Chrome extensions cannot run as-is |
+| Windows | Native Rust shell + WebView2 host code (test zip; no real-Windows runtime proof yet) | WebView2 `AddBrowserExtension` host + permission dialog written and unit-tested, never yet executed successfully on Windows; no direct Chrome Web Store install (manual .crx), no toolbar icon/popup/badge yet |
+| Linux | Rust shell driving a system Chromium via CDP (engine not bundled; no native window, no CEF) | Own unpacked MV3/MV2 subset only: content scripts, popup, badge, `chrome.storage.local`, `runtime.sendMessage`, `tabs.query`. No service worker, no Chrome Web Store, no isolated world |
+| macOS | Swift WKWebView foundation + labelled placeholder zip; not compiled (needs a Mac) | Content-script subset code only, uncompiled; no CEF, no Chrome extensions |
+| Android | Java + system WebView app (debug-signed APK; no device runtime proof yet) | Chrome/Web Store extensions cannot run in system WebView; built-in Shield + userscripts only |
+| iOS | SwiftUI/WKWebView foundation; no artifact, not compiled | Safari Web Extension subset code only; Chrome extensions cannot run as-is |
 
-Trade-off, stated plainly: CEF/Chromium on Linux and macOS costs far more
-disk (hundreds of MB installed) and RAM than a system webview, and Ompong
-must ship engine security updates itself. That is the price of real Chrome
-extensions there; the tab governor and native shell keep RAM in check, but
-"super light" on those OSes is a benchmark target, not a promise. Spike
-gates (installed size, idle/10-tab RAM, real extensions, update cadence)
-decide whether each adapter ships. No OS gets a "100% of extensions" claim
-before the compatibility matrix proves it.
+Trade-off, stated plainly: there is no CEF build and no direct Chrome Web
+Store install on any OS today. "Super light" is a benchmark target, not a
+promise, and no OS gets a "100% of extensions" claim before a
+compatibility matrix on real devices proves it.
 
 ## Why it should be light
 
