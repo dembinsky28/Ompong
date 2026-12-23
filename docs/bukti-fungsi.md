@@ -46,8 +46,12 @@ Laporan mesin: `tests/e2e/report.json`.
 
 ## Belum terbukti
 
-- Shell native Windows (WebView2), Linux/macOS (CEF), Android, iOS — prototipe ini shell web di Chromium Linux.
-- Ekstensi asli dari Chrome Web Store (CRX3, update, native messaging) — yang terbukti ekstensi unpacked MV3 contoh.
+- Runtime asli per OS: Windows/WebView2 di Windows nyata, Android di
+  perangkat, kompilasi macOS/iOS di Mac; Linux belum jendela native dan
+  bukan CEF (shell Rust + Chromium sistem via CDP, mesin tidak dibundel).
+- Ekstensi asli dari Chrome Web Store (pasang langsung, update, native
+  messaging) di OS mana pun — yang terbukti subset unpacked MV3/MV2 Linux
+  dan host WebView2 Windows tertulis+unit test (belum dieksekusi).
 - Pemblokiran di YouTube/Spotify asli, termasuk iklan first-party/SSAI di dalam stream.
 - Benchmark RAM/disk/kecepatan melawan Madify/Edge/Brave/Firefox.
 - DRM/Widevine, perbankan, pemerintah, Google Workspace/Microsoft 365.
@@ -62,20 +66,32 @@ dicatat terpisah dan tidak diklaim lulus.
 
 | OS | Paket | Ukuran | SHA-256 | Terbukti di VM | Belum terbukti |
 |---|---|---:|---|---|---|
-| Windows x64 | `dist/Ompong-0.1.0-windows-x64.zip` (Ompong.exe 598.528 B + WebView2Loader.dll + README-uji + SHA256SUMS) | 387.056 B | `f142a4779bf6a9c8c115bdc73ad74082e16c4d8274259d5181682447a725cd8d` (exe `2ebd3495c6b4a2cc6e79d34d103858ff48ab9afee490adcae853b62a1e809ba3`) | Build release windows-gnu, PE32+ GUI x86-64, ikon/metadata tertanam, DLL hanya sistem + WebView2Loader, Wine 9 smoke: beranda gelap tampil (`dist/bukti/windows-wine-home.png`), proses hidup | Runtime Windows asli + WebView2 Runtime, navigasi/Shield/ekstensi/unduhan/privat di Windows Bos, SmartScreen (belum code-signed) |
-| Linux x64 | `dist/Ompong-0.1.0-linux-x64.tar.gz` | 451.074 B | `ed359d3c9ce3f1467e72a5012ecbbc0fd1a61a5d200ca0c81d9321acf50813e2` | Shell Rust + Chromium CDP, E2E fixture 54/54, screenshot beranda/Shield/ekstensi, RAM terukur di UI | Jendela native GTK/CEF, mesin headed desktop, situs nyata, AppImage |
-| Android | `dist/Ompong-0.1.0-android.apk` (debug signed) | 74.317 B | `e383a3f0d93041742a1ba238a98a6b062b7c0afc8e57555162c29d5061aec8f7` | Unit test Shield/alamat 31/31, aapt2/apksigner v2+v3/zipalign lulus | Runtime emulator (tanpa KVM) dan HP Bos; ekstensi Chrome tidak didukung WebView |
-| macOS | `dist/Ompong-0.1.0-macos-placeholder.zip` (struktur .app, executable placeholder berlabel) | 173.384 B | `a992f3a85229a0de9fb3766a0b4a534cf210cbd0477f8c061c0ddc328ffea701` | Swift WKWebView tertulis, konverter Shield 264 aturan, check plist/JSON/struktur lulus | Kompilasi/runtime/notarization wajib Mac |
+| Windows x64 | `dist/Ompong-0.1.0-windows-x64.zip` (Ompong.exe 833.536 B + WebView2Loader.dll + README-uji + LICENSE + SHA256SUMS) | 505.742 B | `cfae438ca4cf4895ca9280c4f48c1e33345e2230e7e914dc68fd5b8350c21a1b` | Build release windows-gnu, PE32+ GUI, visual mockup v2 (bulan bercelah+glow, dither tanpa pita, palem/perahu/pantulan, placeholder, ikon terbaca) Wine screenshot `dist/bukti/windows-wine-home.png`, host ekstensi AddBrowserExtension+dialog izin+daftar/hapus kode+unit test, halaman ekstensi Wine `windows-wine-extensions.png` | Runtime Windows/WebView2 asli (Wine+Fixed Runtime resmi gagal 0x80000003, bukti `windows-wine-webview2-gagal.png`), navigasi/Shield/ekstensi/unduhan/privat jalan, SmartScreen |
+| Linux x64 | `dist/Ompong-0.1.0-linux-x64.tar.gz` | 466.130 B | `8d46d0e4846847aec02082f17def11647dd9f93afe8264da201c88ea3bc0fa83` | Beranda mockup v2, E2E 70/70 dari paket ekstrak (termasuk regresi keamanan ekstensi re-audit temuan 1-2), Shield/privat/unduhan/ekstensi subset, install.sh .desktop absolut teruji path ber-spasi, HTTPS nyata example.com lulus (proxy+CA VM) | Wikipedia selesai-muat (timeout 60 dtk), YouTube/Spotify, jendela native, benchmark, isolated world content script |
+| Android | `dist/Ompong-0.1.0-android.apk` (debug signed) | 82.941 B | `21d8e342bdd8e02ee22508d3a62b031faff89b2a17973cb69f28085f6df14dd9` | Unit test 36/36, aapt2/apksigner/zipalign, cleartext mati kecuali localhost, mixed content NEVER_ALLOW, SSL tanpa lanjut, cookie sesi privat dibersihkan, adaptive icon | Runtime emulator/HP Bos; ekstensi Chrome tidak didukung WebView; DOM storage privat berbagi dengan tab biasa dan tidak dibersihkan saat privat ditutup |
+| macOS | `dist/Ompong-0.1.0-macos-placeholder.zip` | 173.249 B | `c00d455145df5366fe1ebc543dff580e2d2b13cac3e6a1a2bd65f173e8a8eb0b` | Swift WKWebView, project.yml XcodeGen, checker diperkuat lulus (swiftc SKIP: toolchain tak ada), konverter Shield 264 aturan | Kompilasi/runtime/notarization wajib Mac |
 | iOS | Proyek SwiftUI/WKWebView + Safari Web Extension subset di `platform/ios/` | — | — | Check struktur/manifest/aturan lulus | Build/simulator/App Store wajib Mac/Xcode + persetujuan Apple |
 
-Regresi: `cargo test --workspace` 57 core + 2 bin + 1 linux + 15 windows
+Regresi: `cargo test --workspace` 57 core + 2 bin + 4 linux + 26 windows
 lulus, clippy `-D warnings` bersih, `cargo fmt --check` bersih,
-`tools/validate.py` OK, E2E prototipe 25/25, E2E Linux 54/54.
+`tools/validate.py` OK, E2E prototipe 25/25, E2E Linux 70/70 dari paket
+ekstrak (memori 5 tab fixture terukur 294 MB).
 
 Audit Seno (`docs/audit-seno-paket-0.1.0.md`): 52/100, TAHAN sebagai
-"semua OS siap". Perbaikan sesudah audit: token ekstensi Linux
-ber-scope sempit (tidak membuka API shell), README Windows dikoreksi
-(ekstensi belum ada), LICENSE masuk zip Windows, README payung
-`dist/README-uji.txt` + hash semua artefak, macOS diganti nama
-placeholder. Sisa gerbang: runtime Windows/Android asli, beranda
-Linux semockup, kompilasi macOS/iOS di Mac.
+"semua OS siap". Re-audit (`docs/audit-seno-paket-0.1.0-reaudit.md`):
+59/100, syarat "lolos audit bagus 100%" tidak terpenuhi. Perbaikan
+sesudah audit awal: host ekstensi Windows tertulis
+(`AddBrowserExtension` + dialog izin + daftar/hapus, unit test; belum
+pernah dieksekusi di Windows asli), LICENSE masuk zip Windows, README
+payung `dist/README-uji.txt` + hash semua artefak, macOS diganti nama
+placeholder, beranda Windows/Linux disamakan mockup v2, launcher
+install.sh absolut, keamanan Android diperketat. Perbaikan sesudah
+re-audit temuan 1-2 (Critical traversal `/ext/` + token bersama):
+`serve_ext_file` menolak path absolut/double-slash/`..` dan mewajibkan
+berkas kanonis di dalam folder ekstensi (symlink keluar ditolak), token
+ekstensi per-ekstensi terikat id (impersonasi storage/berkas ekstensi
+lain 403), popup UI memakai token per-ekstensi bukan token sesi penuh;
+regresi unit Linux 4/4 + E2E keamanan 9 pemeriksaan di dalam 70/70.
+Sisa gerbang: runtime Windows/Android asli, kompilasi macOS/iOS di Mac,
+uji situs nyata lanjutan Linux (Wikipedia/YouTube/Spotify), benchmark
+RAM vs pembanding, isolated world content script Linux.
