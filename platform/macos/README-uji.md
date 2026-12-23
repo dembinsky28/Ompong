@@ -3,10 +3,12 @@
 ## Status jujur
 
 Fondasi sumber Swift/WKWebView di `OmpongApp/` + struktur `.app` di
-`dist/Ompong-0.1.0-macos.app.zip`. **Runtime BELUM terbukti**: VM kerja
-Linux tanpa Mac/Xcode/Swift, jadi belum ada kompilasi, belum ada aplikasi
-yang jalan, dan executable di dalam zip adalah **placeholder berlabel,
-bukan biner**. Jangan klaim sebaliknya.
+`dist/Ompong-0.1.0-macos-placeholder.zip` (nama placeholder disengaja,
+audit M-1). **Runtime BELUM terbukti**: VM kerja Linux tanpa
+Mac/Xcode/Swift (toolchain Swift diperiksa dan tidak tersedia), jadi kode
+belum dikompilasi, belum ada aplikasi yang jalan, dan executable di dalam
+zip adalah **placeholder berlabel, bukan biner**. Kompilasi dan uji jalan
+wajib Mac + Xcode. Jangan klaim sebaliknya.
 
 Jalur ekstensi Chrome penuh tetap CEF (lihat `README.md` di folder ini);
 shell WKWebView ini membuktikan UI/Shield/subset ekstensi konten lebih dulu.
@@ -40,15 +42,20 @@ python3 platform/apple-shared/check_apple_foundation.py
 ```
 
 Membuktikan: parser konverter (termasuk regex url-filter cocok/tidak cocok
-untuk domain & path), plist/JSON valid, referensi manifest ada, aturan
-bundel sama dengan hasil konversi, kurung Swift seimbang, struktur zip
-`.app` + placeholder berlabel.
+untuk domain & path), plist/JSON/YAML valid dan konsisten (bundle id,
+versi, deployment target), semua path `project.yml` macOS+iOS ada, aturan
+bundel sama dengan hasil konversi, kurung/impor/tipe Swift, sintaks JS
+ekstensi (node), struktur zip placeholder dan isinya sama persis sumber,
+label jujur README. Checker mencetak SKIP untuk `swiftc -parse` karena
+toolchain Swift tidak ada di VM — SKIP itu bukan bukti sintaks/kompilasi.
 
 ## Uji wajib di Mac (belum terbukti)
 
-1. `cd platform/macos/OmpongApp && ./build-app.sh` — kompilasi Swift,
-   bundel `.app`, tanda tangan ad-hoc. Perbaiki galat kompilasi bila ada;
-   kode belum pernah dikompilasi.
+1. Di Mac, salah satu: `cd platform/macos/OmpongApp && ./build-app.sh`
+   (SwiftPM) atau `xcodegen generate` lalu buka `Ompong.xcodeproj` di
+   Xcode (isi DEVELOPMENT_TEAM). Kompilasi Swift, bundel `.app`, tanda
+   tangan. Perbaiki galat kompilasi bila ada; kode belum pernah
+   dikompilasi.
 2. Buka `build/Ompong.app`: tab, alamat, bookmark, riwayat, unduhan,
    tab privat (cek tidak masuk riwayat), pulihkan sesi.
 3. Shield: buka situs beriklan + YouTube/Spotify, bandingkan Shield
