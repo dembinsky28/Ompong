@@ -84,14 +84,49 @@ public class ShieldTest {
         check("url polos -> https", "https://detik.com".equals(Urls.normalize("detik.com", ddg)));
         check("url dengan path", "https://example.com/a?b=1".equals(
                 Urls.normalize("example.com/a?b=1", ddg)));
-        check("skema dipertahankan", "http://example.com".equals(
+        check("http non-lokal dinaikkan ke https", "https://example.com".equals(
                 Urls.normalize("http://example.com", ddg)));
+        check("https dipertahankan", "https://example.com".equals(
+                Urls.normalize("https://example.com", ddg)));
+        check("http localhost tetap (cleartext lokal sempit)",
+                "http://localhost:8080/x".equals(
+                        Urls.normalize("http://localhost:8080/x", ddg)));
+        check("http 127.0.0.1 tetap", "http://127.0.0.1:8000".equals(
+                Urls.normalize("http://127.0.0.1:8000", ddg)));
+        check("127.evil.com bukan lokal -> https",
+                "https://127.evil.com".equals(Urls.upgradeHttp("http://127.evil.com")));
+        check("upgradeHttp abaikan https/data",
+                "https://a.b".equals(Urls.upgradeHttp("https://a.b"))
+                        && "data:text/plain,x".equals(Urls.upgradeHttp("data:text/plain,x")));
         check("kata -> pencarian", Urls.normalize("harga beras hari ini", ddg)
                 .startsWith("https://duckduckgo.com/?q=harga"));
         check("satu kata -> pencarian", Urls.normalize("wikipedia", ddg).contains("q=wikipedia"));
-        check("localhost -> https", Urls.normalize("localhost:8080", ddg)
-                .equals("https://localhost:8080"));
+        check("localhost tanpa skema -> http lokal",
+                Urls.normalize("localhost:8080", ddg).equals("http://localhost:8080"));
         check("kosong -> null", Urls.normalize("  ", ddg) == null);
+
+        // Origin untuk pembersihan WebStorage tab privat
+        check("origin https polos", "https://example.com".equals(
+                Urls.originOf("https://example.com/path?q=1#frag")));
+        check("origin port bawaan dihilangkan", "https://example.com".equals(
+                Urls.originOf("https://EXAMPLE.com:443/a")));
+        check("origin port khusus dipertahankan", "http://localhost:8080".equals(
+                Urls.originOf("http://localhost:8080/x")));
+        check("origin http port 80 dihilangkan", "http://127.0.0.1".equals(
+                Urls.originOf("http://127.0.0.1:80/")));
+        check("origin kredensial tidak ikut", "https://example.com".equals(
+                Urls.originOf("https://user:rahasia@example.com/")));
+        check("origin IPv6 berkurung", "http://[::1]:9000".equals(
+                Urls.originOf("http://[::1]:9000/a")));
+        check("origin skema lain null",
+                Urls.originOf("data:text/plain,x") == null
+                        && Urls.originOf("file:///sdcard/x") == null
+                        && Urls.originOf("about:blank") == null
+                        && Urls.originOf(null) == null
+                        && Urls.originOf("bukan url") == null);
+        check("origin beda skema beda origin",
+                !Urls.originOf("https://example.com/").equals(
+                        Urls.originOf("http://example.com/")));
 
         System.out.println("HASIL: " + passed + " lulus, " + failed + " gagal");
         if (failed > 0) System.exit(1);
