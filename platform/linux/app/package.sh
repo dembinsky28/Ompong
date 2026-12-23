@@ -14,20 +14,22 @@ mkdir -p "$STAGE/contoh-ekstensi" "$STAGE/uji"
 cp target/release/ompong "$STAGE/ompong"
 cp platform/linux/app/README-uji.txt "$STAGE/README-uji.txt"
 cp platform/linux/app/ompong.desktop "$STAGE/ompong.desktop"
+cp platform/linux/app/install.sh "$STAGE/install.sh"
 cp assets/brand/ompong-icon-256.png "$STAGE/ompong-icon-256.png"
 cp LICENSE "$STAGE/LICENSE"
 cp platform/linux/app/tests/fixture-ext/manifest.json \
    platform/linux/app/tests/fixture-ext/content.js \
    platform/linux/app/tests/fixture-ext/popup.html \
    "$STAGE/contoh-ekstensi/"
-cp platform/linux/app/tests/e2e.py platform/linux/app/tests/shot.py "$STAGE/uji/"
+cp platform/linux/app/tests/e2e.py platform/linux/app/tests/shot.py \
+   platform/linux/app/tests/real_https.py "$STAGE/uji/"
 cp -r platform/linux/app/tests/fixture-ext "$STAGE/uji/fixture-ext"
 cat > "$STAGE/jalankan.sh" <<'EOF'
 #!/usr/bin/env bash
 # Jalankan Ompong dan buka jendela shell di browser bawaan.
 exec "$(dirname "$0")/ompong" --open "$@"
 EOF
-chmod +x "$STAGE/ompong" "$STAGE/jalankan.sh"
+chmod +x "$STAGE/ompong" "$STAGE/jalankan.sh" "$STAGE/install.sh"
 (cd "$STAGE" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 tar -czf "dist/$NAME.tar.gz" -C dist "$NAME"
 echo "Paket: dist/$NAME.tar.gz ($(stat -c%s "dist/$NAME.tar.gz") byte)"
