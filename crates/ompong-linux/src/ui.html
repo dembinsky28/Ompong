@@ -22,22 +22,22 @@
   /* tab strip */
   .tabstrip{display:flex;align-items:center;gap:6px;height:46px;padding:6px 10px 0;background:var(--chrome);overflow-x:auto;scrollbar-width:none}
   .tabstrip::-webkit-scrollbar{display:none}
-  .brand{display:flex;align-items:center;gap:8px;padding:0 6px 0 2px;font-weight:700;font-size:14px;flex:none}
-  .brand img{width:24px;height:24px}
-  .tab{display:flex;align-items:center;gap:9px;height:36px;padding:0 10px 0 12px;border-radius:10px;background:transparent;color:var(--muted);font-size:13.5px;white-space:nowrap;position:relative;max-width:260px;min-width:120px;cursor:pointer;flex:none}
+  .tab{display:flex;align-items:center;gap:9px;height:36px;padding:0 10px 0 12px;border-radius:10px;background:transparent;color:var(--muted);font-size:13.5px;white-space:nowrap;position:relative;max-width:276px;min-width:120px;cursor:pointer;flex:none}
   .tab:hover{background:rgba(255,255,255,.05)}
-  .tab.active{background:var(--panel2);color:var(--text);min-width:200px}
+  .tab.active{background:var(--panel2);color:var(--text);min-width:230px}
   .tab.active::after{content:"";position:absolute;left:34px;right:34px;bottom:-1px;height:3px;border-radius:3px;background:var(--grad)}
   .tab .ttl{overflow:hidden;text-overflow:ellipsis;flex:1}
-  .tab .fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:800;color:#06231c;background:var(--teal);flex:none}
-  .tab.private .fav{background:#8b5cf6;color:#fff}
+  .tab .fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:10.5px;font-weight:800;color:#fff;background:var(--teal);flex:none}
+  .tab .fav.logo{background:none;border-radius:0}
+  .tab .fav.logo img{width:19px;height:19px;display:block}
+  .tab.private .fav{background:none;color:#8f89b5}
+  .tab.private .fav svg{width:15px;height:15px}
   .tab .x{margin-left:2px;color:var(--muted);font-size:15px;line-height:1;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;flex:none}
   .tab .x:hover{background:rgba(255,255,255,.12);color:var(--text)}
   .tab .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--teal);border-radius:50%;animation:sp .7s linear infinite;flex:none}
   @keyframes sp{to{transform:rotate(360deg)}}
   .newtab{width:32px;height:32px;display:grid;place-items:center;font-size:19px;color:#cfcae6;border-radius:8px;flex:none}
   .newtab:hover{background:rgba(255,255,255,.08)}
-  .tabcount{margin-left:auto;color:var(--muted);font-size:12.5px;flex:none;padding-right:4px}
 
   /* toolbar */
   .toolbar{display:flex;align-items:center;gap:4px;height:54px;padding:6px 12px;background:var(--chrome);position:relative;z-index:30}
@@ -62,11 +62,11 @@
   .dots:hover{background:rgba(255,255,255,.08)}
 
   /* bookmark bar */
-  .bookmarks{display:flex;gap:22px;align-items:center;height:36px;padding:0 16px;background:var(--chrome);border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;color:#ddd9ef;overflow-x:auto;scrollbar-width:none}
+  .bookmarks{display:flex;gap:26px;align-items:center;height:36px;padding:0 16px;background:var(--chrome);border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;color:#ddd9ef;overflow-x:auto;scrollbar-width:none}
   .bookmarks::-webkit-scrollbar{display:none}
   .bookmarks button{display:flex;gap:8px;align-items:center;color:#ddd9ef;white-space:nowrap}
   .bookmarks button:hover{color:#fff}
-  .fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#06231c;background:var(--teal)}
+  .fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;background:var(--teal);flex:none}
 
   /* content */
   .content{flex:1;position:relative;background:#100d1a;overflow:hidden}
@@ -74,22 +74,46 @@
   .view{position:absolute;inset:0;overflow:auto;display:none}
   .view.on{display:block}
 
-  /* home */
-  .home{background:radial-gradient(1100px 600px at 50% -10%,#2b2544 0%,#171423 55%,#100d1a 100%)}
-  .homeinner{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:84px 20px 40px}
-  .homeinner img.logo{width:76px;height:76px;margin-bottom:10px}
-  .clock{font-size:88px;font-weight:600;letter-spacing:-1px;line-height:1;text-shadow:0 3px 26px rgba(0,0,0,.45)}
-  .greet{margin-top:12px;font-size:16.5px;font-weight:600;color:#e6e2f5}
-  .searchwrap{margin-top:40px;width:764px;max-width:92vw;padding:1.6px;border-radius:999px;background:var(--grad);box-shadow:0 14px 44px rgba(0,0,0,.45)}
-  .search{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;border-radius:999px;background:#211c33}
-  .search input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:16.5px;min-width:0}
-  .search input::placeholder{color:var(--muted2)}
-  .shortcuts{margin-top:46px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:860px}
-  .shortcut{width:104px;padding:16px 8px 12px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12.5px;color:#ddd9ef;text-align:center}
-  .shortcut:hover{background:rgba(255,255,255,.09)}
-  .shortcut .fav{width:40px;height:40px;border-radius:12px;font-size:17px}
-  .shortcut span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:92px}
-  .homenote{margin-top:44px;color:var(--muted2);font-size:12.5px;text-align:center;line-height:1.7}
+  /* home — wallpaper senja laut + bulan bercelah, mengikuti mockup v2 */
+  .home{overflow:hidden;background:#0d1030}
+  .wallpaper{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .wallpaper.malam{filter:hue-rotate(-18deg) saturate(.72) brightness(.7)}
+  .wallpaper.fajar{filter:hue-rotate(26deg) saturate(1.08) brightness(1.07)}
+  .homeinner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;padding:104px 20px 84px;overflow:hidden}
+  .clock{font-size:104px;font-weight:600;letter-spacing:-1px;line-height:1;text-shadow:0 3px 26px rgba(0,0,0,.45)}
+  .greet{margin-top:14px;font-size:16.5px;font-weight:600;text-shadow:0 2px 12px rgba(0,0,0,.6);text-align:center}
+  .searchwrap{margin-top:44px;width:764px;max-width:88vw;padding:1.6px;border-radius:999px;background:linear-gradient(92deg,rgba(46,127,232,.85),rgba(20,200,168,.9) 45%,rgba(126,224,107,.9) 78%,rgba(216,233,78,.9));box-shadow:0 14px 44px rgba(0,0,0,.45)}
+  .search{display:flex;align-items:center;gap:14px;height:62px;padding:0 8px 0 24px;border-radius:999px;background:rgba(16,13,28,.88)}
+  .search .logo{width:30px;height:30px;flex:none}
+  .search input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:16px;min-width:0}
+  .search input::placeholder{color:#c9c3e2}
+  .search .go{margin-left:auto;width:48px;height:48px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#0a2018;flex:none}
+  .search .go svg{width:20px;height:20px;stroke-width:2.4}
+  .search .go:hover{filter:brightness(1.08)}
+  .shortcuts{margin-top:52px;display:flex;gap:34px;flex-wrap:wrap;justify-content:center;max-width:920px}
+  .shortcut{text-align:center;font-size:13.5px;font-weight:600;color:var(--text);text-shadow:0 2px 10px rgba(0,0,0,.7);display:flex;flex-direction:column;align-items:center}
+  .shortcut .tile{width:84px;height:84px;margin-bottom:10px;border-radius:23px;background:rgba(22,18,38,.78);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .shortcut:hover .tile{background:rgba(34,28,56,.85)}
+  .shortcut .inner{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:19px;font-weight:800;color:#fff}
+  .shortcut .inner.plus{background:rgba(255,255,255,.14);font-size:24px;font-weight:400}
+  .shortcut .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px}
+  .cornerpill{position:absolute;bottom:20px;z-index:3;display:flex;gap:9px;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:rgba(20,16,34,.72);border:1px solid rgba(255,255,255,.16);font-size:14px;font-weight:600;backdrop-filter:blur(6px)}
+  .cornerpill:hover{background:rgba(34,28,56,.85)}
+  .cornerpill.left{left:20px}.cornerpill.right{right:20px}
+  .cornerpill svg{color:var(--lime);width:17px;height:17px}
+  @media (max-height:760px){
+    .homeinner{padding-top:56px}
+    .clock{font-size:76px}
+    .searchwrap{margin-top:30px}
+    .shortcuts{margin-top:34px}
+  }
+  @media (max-width:640px){
+    .clock{font-size:64px}
+    .greet{font-size:14.5px}
+    .shortcuts{gap:18px}
+    .shortcut .tile{width:68px;height:68px;border-radius:19px}
+    .cornerpill{padding:0 15px;height:40px;font-size:13px}
+  }
 
   /* internal pages */
   .page{max-width:860px;margin:0 auto;padding:44px 28px 70px}
@@ -157,16 +181,15 @@
 <body>
 <div class="window">
   <div class="tabstrip" id="tabstrip">
-    <div class="brand"><img src="/logo.svg?t=__OMPONG_TOKEN__" alt="">Ompong</div>
     <div id="tabs" style="display:flex;gap:6px"></div>
     <button class="newtab" id="newtab" title="Tab baru (Ctrl+T)">+</button>
-    <div class="tabcount" id="tabcount"></div>
   </div>
 
   <div class="toolbar">
     <button class="navbtn" id="back" title="Kembali"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="navbtn" id="forward" title="Maju"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="navbtn" id="reload" title="Muat ulang"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button>
+    <button class="navbtn" id="homebtn" title="Beranda"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></button>
     <div class="addrwrap"><div class="addr">
       <svg class="ic" viewBox="0 0 24 24" id="addr-icon"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       <input id="addr" spellcheck="false" autocomplete="off" placeholder="Cari atau ketik alamat">
@@ -189,17 +212,89 @@
   <div class="content" id="content">
     <img id="frame" alt="" draggable="false" tabindex="0">
     <div class="view home" id="view-home">
+      <svg class="wallpaper" id="wallpaper" viewBox="0 0 1600 864" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#0d1030"/><stop offset=".34" stop-color="#23205c"/>
+            <stop offset=".58" stop-color="#4b2a72"/><stop offset=".76" stop-color="#a03d63"/>
+            <stop offset=".9" stop-color="#e0683c"/><stop offset="1" stop-color="#f59a3c"/>
+          </linearGradient>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7a3560"/><stop offset=".25" stop-color="#3c2456"/>
+            <stop offset="1" stop-color="#0a0c26"/>
+          </linearGradient>
+          <radialGradient id="moonglow"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".85"/><stop offset=".4" stop-color="#ffc978" stop-opacity=".28"/><stop offset="1" stop-color="#ffc978" stop-opacity="0"/></radialGradient>
+          <linearGradient id="moonring" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#ffd9a0"/><stop offset=".6" stop-color="#fff3d6"/><stop offset="1" stop-color="#ffffff"/>
+          </linearGradient>
+          <mask id="moonslit"><rect width="1600" height="864" fill="#fff"/><rect x="1338" y="112" width="17" height="64" fill="#000" transform="rotate(45 1346 144)"/></mask>
+        </defs>
+        <rect width="1600" height="640" fill="url(#sky)"/>
+        <g id="stars" fill="#ffffff"></g>
+        <circle cx="1306" cy="196" r="150" fill="url(#moonglow)"/>
+        <g mask="url(#moonslit)" fill="none" stroke="url(#moonring)" stroke-width="27">
+          <circle cx="1306" cy="196" r="60"/>
+        </g>
+        <path d="M0 618 L150 586 L330 604 L520 578 L700 606 L880 590 L1040 612 L1600 600 L1600 648 L0 648 Z" fill="#3a2050" opacity=".85"/>
+        <rect y="640" width="1600" height="224" fill="url(#sea)"/>
+        <g id="shimmer" stroke="#ffcf8f" stroke-linecap="round"></g>
+        <path d="M1050 864 L1120 742 Q1230 664 1360 690 Q1500 716 1600 776 L1600 864 Z" fill="#120d2b"/>
+        <g stroke="#0b0820" fill="none" stroke-linecap="round">
+          <path d="M1336 712 Q1328 658 1304 624" stroke-width="8"/>
+          <g stroke-width="5">
+            <path d="M1304 624 Q1266 600 1226 612 Q1258 624 1286 636"/>
+            <path d="M1304 624 Q1284 590 1244 582 Q1274 604 1292 628"/>
+            <path d="M1304 624 Q1306 588 1334 566 Q1322 598 1314 626"/>
+            <path d="M1304 624 Q1336 596 1376 600 Q1344 618 1318 634"/>
+            <path d="M1304 624 Q1344 614 1378 636 Q1342 638 1314 640"/>
+          </g>
+          <path d="M1432 730 Q1428 686 1410 660" stroke-width="7"/>
+          <g stroke-width="4.5">
+            <path d="M1410 660 Q1380 640 1348 648 Q1374 658 1396 668"/>
+            <path d="M1410 660 Q1394 632 1362 626 Q1386 644 1400 664"/>
+            <path d="M1410 660 Q1414 630 1438 614 Q1428 640 1420 662"/>
+            <path d="M1410 660 Q1438 638 1470 642 Q1444 656 1422 668"/>
+          </g>
+        </g>
+        <path d="M0 864 L0 788 Q140 736 300 762 Q440 784 560 864 Z" fill="#0d0922"/>
+        <g stroke="#08061a" fill="none" stroke-linecap="round">
+          <path d="M200 778 Q194 730 174 700" stroke-width="7"/>
+          <g stroke-width="4.5">
+            <path d="M174 700 Q140 678 104 688 Q136 700 160 710"/>
+            <path d="M174 700 Q156 668 120 662 Q148 682 164 704"/>
+            <path d="M174 700 Q178 666 204 648 Q194 678 186 702"/>
+            <path d="M174 700 Q204 676 240 682 Q210 696 188 708"/>
+            <path d="M174 700 Q210 694 240 714 Q208 714 186 714"/>
+          </g>
+        </g>
+        <g fill="#0d0922"><path d="M742 700 L806 700 L788 716 L756 716 Z"/><rect x="770" y="662" width="4" height="38"/><path d="M778 664 L778 696 L800 696 Z" fill="#1c1440"/></g>
+      </svg>
       <div class="homeinner">
-        <img class="logo" src="/logo.svg?t=__OMPONG_TOKEN__" alt="Ompong">
         <div class="clock" id="clock">--:--</div>
-        <div class="greet" id="greet">Halo, Bos</div>
+        <div class="greet" id="greet"></div>
         <div class="searchwrap"><div class="search">
-          <svg class="ic" viewBox="0 0 24 24" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <svg class="logo" viewBox="0 0 512 512" aria-hidden="true">
+            <defs>
+              <linearGradient id="logograd" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="#2e7fe8"/><stop offset=".45" stop-color="#14c8a8"/>
+                <stop offset=".78" stop-color="#7ee06b"/><stop offset="1" stop-color="#d8e94e"/>
+              </linearGradient>
+              <mask id="logoslit" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+                <rect width="512" height="512" fill="#fff"/>
+                <rect x="338" y="77" width="34" height="160" fill="#000" transform="rotate(45 355 157)"/>
+              </mask>
+            </defs>
+            <g mask="url(#logoslit)" fill="none" stroke="url(#logograd)" stroke-width="72">
+              <circle cx="256" cy="256" r="140"/>
+            </g>
+          </svg>
           <input id="homesearch" placeholder="Cari di web atau ketik alamat" autocomplete="off">
+          <button class="go" id="homego" title="Cari"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
         </div></div>
         <div class="shortcuts" id="shortcuts"></div>
-        <div class="homenote" id="homenote"></div>
       </div>
+      <button class="cornerpill left" id="home-private"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>Tab privat</button>
+      <button class="cornerpill right" id="home-wallpaper" title="Ganti wallpaper"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor" stroke="none"/><path d="M12 21c4 0 3-3.5 5.5-3.5H19a2 2 0 0 0 2-2"/></svg>Wallpaper</button>
     </div>
     <div class="view" id="view-page"><div class="page" id="pagebody"></div></div>
   </div>
@@ -277,7 +372,29 @@ function hostOf(url) {
 }
 function favLetter(url, title) {
   const h = hostOf(url).replace(/^www\./, "");
+  const known = {
+    "youtube.com": "Y", "google.com": "G", "drive.google.com": "D",
+    "id.wikipedia.org": "W", "wikipedia.org": "W", "github.com": "G",
+  };
+  if (known[h]) return known[h];
   return (h || title || "O").charAt(0).toUpperCase();
+}
+function favStyle(url) {
+  const h = hostOf(url).replace(/^www\./, "");
+  const known = {
+    "youtube.com": "linear-gradient(135deg,#8b5cf6,#6d28d9)",
+    "google.com": "linear-gradient(135deg,#7c6cf0,#4f46e5)",
+    "id.wikipedia.org": "linear-gradient(135deg,#f0736a,#d63a34)",
+    "wikipedia.org": "linear-gradient(135deg,#f0736a,#d63a34)",
+    "drive.google.com": "linear-gradient(135deg,#2e9fe8,#1d6fd1)",
+    "github.com": "linear-gradient(135deg,#14c8a8,#0a8a72)",
+  };
+  if (known[h]) return known[h];
+  const palette = ["#8b5cf6", "#2e7fe8", "#14c8a8", "#e0524d", "#d97706", "#0ea5a4", "#7c6cf0"];
+  let n = 0;
+  for (const c of h) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  const base = palette[n % palette.length];
+  return `linear-gradient(135deg,${base},${base}bb)`;
 }
 function activeTab() { return state?.tabs.find((t) => t.id === state.activeId); }
 function fmtMb(kb) { return (kb / 1024).toFixed(kb >= 10240 ? 0 : 1).replace(".", ",") + " MB"; }
@@ -292,13 +409,18 @@ function fmtBytes(n) {
 function render() {
   if (!state) return;
   const tab = activeTab();
-  $("tabs").innerHTML = state.tabs.map((t) => `
+  $("tabs").innerHTML = state.tabs.map((t) => {
+    const fav = t.loading ? '<span class="spin"></span>'
+      : t.private ? '<span class="fav"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></span>'
+      : t.url === "ompong://home" ? `<span class="fav logo"><img src="/logo.svg?t=${TOKEN}" alt=""></span>`
+      : `<span class="fav" style="background:${favStyle(t.url)}">${esc(favLetter(t.url, t.title))}</span>`;
+    return `
     <div class="tab ${t.active ? "active" : ""} ${t.private ? "private" : ""}" data-tab="${t.id}" title="${esc(t.url)}">
-      ${t.loading ? '<span class="spin"></span>' : `<span class="fav">${esc(favLetter(t.url, t.title))}</span>`}
-      <span class="ttl">${esc(t.private ? "🔒 " : "")}${esc(t.title || t.url)}</span>
+      ${fav}
+      <span class="ttl">${esc(t.title || t.url)}</span>
       <button class="x" data-close="${t.id}" title="Tutup tab">×</button>
-    </div>`).join("");
-  $("tabcount").textContent = state.tabs.length + " tab";
+    </div>`;
+  }).join("");
   document.querySelectorAll("[data-tab]").forEach((el) => {
     el.addEventListener("click", (e) => {
       if (e.target.dataset.close) return;
@@ -328,7 +450,7 @@ function render() {
   const bar = $("bookmarkbar");
   bar.style.display = state.settings.show_bookmark_bar && state.bookmarks.length ? "flex" : "none";
   bar.innerHTML = state.bookmarks.map((b) => `
-    <button data-bm="${esc(b.url)}"><span class="fav">${esc(favLetter(b.url, b.title))}</span>${esc(b.title || hostOf(b.url))}</button>`).join("");
+    <button data-bm="${esc(b.url)}"><span class="fav" style="background:${favStyle(b.url)}">${esc(favLetter(b.url, b.title))}</span>${esc(b.title || hostOf(b.url))}</button>`).join("");
   bar.querySelectorAll("[data-bm]").forEach((el) => {
     el.addEventListener("click", () => act(api("/api/nav", { url: el.dataset.bm })));
   });
@@ -346,26 +468,28 @@ function render() {
 }
 
 function renderHome() {
-  const shortcuts = state.bookmarks.slice(0, 8);
-  const defaults = [
-    { url: "https://www.youtube.com", title: "YouTube" },
-    { url: "https://github.com", title: "GitHub" },
-    { url: "https://id.wikipedia.org", title: "Wikipedia" },
-    { url: "ompong://extensions", title: "Ekstensi" },
-    { url: "ompong://settings", title: "Pengaturan" },
-  ];
-  const items = shortcuts.length ? shortcuts : defaults;
+  const wp = state.settings.wallpaper || "senja";
+  $("wallpaper").className.baseVal = "wallpaper" + (wp === "senja" ? "" : " " + wp);
+  const items = state.bookmarks.slice(0, 3);
   $("shortcuts").innerHTML = items.map((b) => `
-    <button class="shortcut" data-sc="${esc(b.url)}">
-      <span class="fav">${esc(favLetter(b.url, b.title))}</span><span>${esc(b.title || hostOf(b.url))}</span>
-    </button>`).join("");
+    <button class="shortcut" data-sc="${esc(b.url)}" title="${esc(b.url)}">
+      <span class="tile"><span class="inner" style="background:${favStyle(b.url)}">${esc(favLetter(b.url, b.title))}</span></span>
+      <span class="lbl">${esc(b.title || hostOf(b.url))}</span>
+    </button>`).join("") + `
+    <button class="shortcut" id="shortcut-add" title="Tambah shortcut">
+      <span class="tile"><span class="inner plus">+</span></span>
+      <span class="lbl">Tambah</span>
+    </button>`;
   $("shortcuts").querySelectorAll("[data-sc]").forEach((el) => {
     el.addEventListener("click", () => act(api("/api/nav", { url: el.dataset.sc })));
   });
-  $("homenote").innerHTML =
-    `Ompong Shield aktif · ${state.shield.ruleCounts.network} aturan jaringan, ` +
-    `${state.shield.ruleCounts.cosmetic} kosmetik, ${state.shield.ruleCounts.scriptlet} scriptlet<br>` +
-    `Memori ${fmtMb(state.memory.totalKb)} (mesin ${fmtMb(state.memory.engineKb)} + shell ${fmtMb(state.memory.shellKb)})`;
+  $("shortcut-add").addEventListener("click", () => {
+    const url = prompt("Alamat shortcut baru, mis. https://github.com");
+    if (!url || !url.trim()) return;
+    const clean = /^https?:\/\//i.test(url.trim()) ? url.trim() : "https://" + url.trim();
+    act(api("/api/bookmark/add", { url: clean, title: hostOf(clean).replace(/^www\./, "") })
+      .then(() => toast("Shortcut ditambah")));
+  });
 }
 
 function switchRow(key, label, hint) {
@@ -405,7 +529,7 @@ function renderPage(url) {
   } else if (url === "ompong://bookmarks") {
     body.innerHTML = `<h1>Bookmark</h1><p class="sub">${state.bookmarks.length} bookmark tersimpan.</p>
       <div class="card">${state.bookmarks.length ? state.bookmarks.map((b) => `
-        <div class="row"><span class="fav">${esc(favLetter(b.url, b.title))}</span>
+        <div class="row"><span class="fav" style="background:${favStyle(b.url)}">${esc(favLetter(b.url, b.title))}</span>
           <div class="grow"><div class="t">${esc(b.title || hostOf(b.url))}</div><div class="u">${esc(b.url)}</div></div>
           <button class="btn small" data-open="${esc(b.url)}">Buka</button>
           <button class="btn small danger" data-delbm="${esc(b.url)}">Hapus</button></div>`).join("")
@@ -413,7 +537,7 @@ function renderPage(url) {
   } else if (url === "ompong://history") {
     body.innerHTML = `<h1>Riwayat</h1><p class="sub">Tab privat tidak dicatat di sini.</p>
       <div class="card">${state.history.length ? state.history.map((h) => `
-        <div class="row"><span class="fav">${esc(favLetter(h.url, h.title))}</span>
+        <div class="row"><span class="fav" style="background:${favStyle(h.url)}">${esc(favLetter(h.url, h.title))}</span>
           <div class="grow"><div class="t">${esc(h.title || hostOf(h.url))}</div>
           <div class="u">${esc(h.url)} · ${h.visits}× · ${new Date(h.visited * 1000).toLocaleString("id-ID")}</div></div>
           <button class="btn small" data-open="${esc(h.url)}">Buka</button></div>`).join("")
@@ -521,7 +645,12 @@ function openExtPopup(id) {
   if (!ext.popup) { toast(ext.name + " tidak punya popup"); return; }
   $("extpoptitle").textContent = ext.name;
   $("extpopsub").textContent = "v" + ext.version + " · " + ext.id;
-  $("extframe").src = `/ext/${ext.id}/${ext.popup}?t=${TOKEN}`;
+  // Token per-ekstensi untuk iframe popup; token sesi penuh tidak boleh
+  // masuk konteks popup (bisa dibaca JS ekstensi dari location.search).
+  $("extframe").removeAttribute("src");
+  api("/api/ext/popup-token", { id: ext.id })
+    .then((r) => { $("extframe").src = `/ext/${ext.id}/${ext.popup}?t=${r.token}`; })
+    .catch((e) => toast("Popup gagal: " + e.message));
   $("shieldpop").classList.remove("on");
   $("menu").classList.remove("on");
   $("extpop").classList.toggle("on");
@@ -593,6 +722,7 @@ frame.addEventListener("keyup", (e) => {
 $("back").addEventListener("click", () => act(api("/api/back", {})));
 $("forward").addEventListener("click", () => act(api("/api/forward", {})));
 $("reload").addEventListener("click", () => act(api("/api/reload", {})));
+$("homebtn").addEventListener("click", () => act(api("/api/nav", { url: "ompong://home" })));
 $("newtab").addEventListener("click", () => act(api("/api/tab/new", {})));
 $("star").addEventListener("click", () => {
   const tab = activeTab();
@@ -650,7 +780,7 @@ function showSuggest(q) {
   }).slice(0, 8);
   if (!items.length) { box.classList.remove("on"); return; }
   box.innerHTML = items.map((i) => `
-    <button data-sug="${esc(i.url)}"><span class="fav">${esc(favLetter(i.url, i.title))}</span>
+    <button data-sug="${esc(i.url)}"><span class="fav" style="background:${favStyle(i.url)}">${esc(favLetter(i.url, i.title))}</span>
     <span style="flex:1;min-width:0"><span>${esc(i.title || hostOf(i.url))}</span><br><span class="u">${esc(i.url)}</span></span>
     <span style="color:var(--muted2);font-size:11px">${i.kind}</span></button>`).join("");
   box.classList.add("on");
@@ -659,6 +789,19 @@ function showSuggest(q) {
 }
 $("homesearch").addEventListener("keydown", (e) => {
   if (e.key === "Enter") act(api("/api/nav", { url: e.target.value }));
+});
+$("homego").addEventListener("click", () => {
+  const q = $("homesearch").value.trim();
+  if (q) act(api("/api/nav", { url: q }));
+  else $("homesearch").focus();
+});
+$("home-private").addEventListener("click", () => act(api("/api/tab/new", { private: true })));
+$("home-wallpaper").addEventListener("click", () => {
+  const order = ["senja", "malam", "fajar"];
+  const label = { senja: "Senja", malam: "Malam", fajar: "Fajar" };
+  const cur = state?.settings.wallpaper || "senja";
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  act(api("/api/settings", { wallpaper: next }).then(() => toast("Wallpaper: " + label[next])));
 });
 
 document.addEventListener("keydown", (e) => {
@@ -671,15 +814,41 @@ document.addEventListener("keydown", (e) => {
   else if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); act(api("/api/forward", {})); }
 });
 
-/* clock */
+/* clock + sapaan/tanggal Indonesia */
 function tickClock() {
   const now = new Date();
   $("clock").textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":");
   const h = now.getHours();
-  $("greet").textContent = (h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 19 ? "Selamat sore" : "Selamat malam") + ", Bos";
+  const salam = h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 19 ? "Selamat sore" : "Selamat malam";
+  const tanggal = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("greet").textContent = `${salam} · ${tanggal}`;
 }
 tickClock();
 setInterval(tickClock, 20000);
+
+/* bintang + pantulan cahaya di laut (deterministik, tanpa aset luar) */
+(function paintWallpaper() {
+  let seed = 20261223;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  let stars = "";
+  for (let i = 0; i < 170; i++) {
+    const x = (rnd() * 1600).toFixed(1);
+    const y = (rnd() * 560).toFixed(1);
+    const r = (0.7 + rnd() * 1.5).toFixed(2);
+    const o = (0.35 + rnd() * 0.65).toFixed(2);
+    stars += `<circle cx="${x}" cy="${y}" r="${r}" opacity="${o}"/>`;
+  }
+  $("stars").innerHTML = stars;
+  let shimmer = "";
+  for (let i = 0; i < 26; i++) {
+    const y = 662 + rnd() * 150;
+    const w = 22 + rnd() * 90;
+    const x = 1080 + rnd() * 380 - w / 2;
+    const o = (0.14 + rnd() * 0.4).toFixed(2);
+    shimmer += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + w).toFixed(1)}" y2="${y.toFixed(1)}" stroke-width="${(1.6 + rnd() * 1.8).toFixed(2)}" opacity="${o}"/>`;
+  }
+  $("shimmer").innerHTML = shimmer;
+})();
 
 /* SSE */
 const events = new EventSource(`/api/events?t=${TOKEN}`);
