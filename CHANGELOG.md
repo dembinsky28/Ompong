@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Post-59/100 audit fixes: Linux extension content scripts now run in a
+  CDP isolated world (page main world cannot see shim/token; E2E 73/73),
+  honest benchmark vs plain Chromium on the same engine (Ompong Linux is
+  currently heavier/slower; no Madify claim), real-site Shield evidence
+  (YouTube 2/140, Spotify 1/115, Kompas 34/320, Detik 12/223 blocked;
+  SSAI/first-party stream ads not proven gone), Windows visual fixes +
+  31 unit tests, Android private DOM-storage cleanup + 44 unit tests.
+  Packages rebuilt; hashes in `docs/bukti-fungsi.md`.
+
 - Test packages 0.1.0 for all OS, post-audit fixes: Windows x64 exe
   (833,536 B, mockup-v2 home + WebView2 extension host with permission
   dialog, Wine smoke proven, real Windows/WebView2 still to prove),
