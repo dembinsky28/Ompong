@@ -1,0 +1,14 @@
+# TEMPLATE launcher — bukan untuk disalin langsung ke ~/.local/share/applications.
+# Path folder hasil ekstrak baru diketahui di komputer pengguna; jalankan
+# ./install.sh dari folder paket, skrip itu menulis ompong.desktop yang benar
+# (Exec/Icon absolut ke berkas nyata) ke folder aplikasi pengguna.
+[Desktop Entry]
+Type=Application
+Name=Ompong Browser
+Comment=Browser ringan dengan Ompong Shield dan ekstensi Chrome (subset)
+Exec="__OMPONG_BIN__" --open %u
+Icon=__OMPONG_ICON__
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
