@@ -39,7 +39,7 @@ support first — not one engine forced everywhere:
 | OS | What exists in 0.1.0 | Extensions, honestly |
 |---|---|---|
 | Windows | Native Rust shell + WebView2 host code (test zip; no real-Windows runtime proof yet) | WebView2 `AddBrowserExtension` host + permission dialog written and unit-tested, never yet executed successfully on Windows; no direct Chrome Web Store install (manual .crx), no toolbar icon/popup/badge yet |
-| Linux | Rust shell driving a system Chromium via CDP (engine not bundled; no native window, no CEF) | Own unpacked MV3/MV2 subset only: content scripts, popup, badge, `chrome.storage.local`, `runtime.sendMessage`, `tabs.query`. No service worker, no Chrome Web Store, no isolated world |
+| Linux | Rust shell driving a system Chromium via CDP (engine not bundled; no native window, no CEF) | Own unpacked MV3/MV2 subset only: content scripts, popup, badge, `chrome.storage.local`, `runtime.sendMessage`, `tabs.query`. No service worker, no Chrome Web Store; content scripts run in per-extension isolated worlds |
 | macOS | Swift WKWebView foundation + labelled placeholder zip; not compiled (needs a Mac) | Content-script subset code only, uncompiled; no CEF, no Chrome extensions |
 | Android | Java + system WebView app (debug-signed APK; no device runtime proof yet) | Chrome/Web Store extensions cannot run in system WebView; built-in Shield + userscripts only |
 | iOS | SwiftUI/WKWebView foundation; no artifact, not compiled | Safari Web Extension subset code only; Chrome extensions cannot run as-is |
