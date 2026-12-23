@@ -1,0 +1,39 @@
+== run-tests.sh (perbaikan audit A-1, 23 Des 2026) ==
+PASS network rules=5
+PASS cosmetic rules=2
+PASS ignored>=3 (scriptlet, exception, wildcard)
+PASS blokir domain iklan
+PASS blokir subdomain dalam
+PASS tidak blokir domain mirip
+PASS tidak blokir domain bersih
+PASS third-party diblokir di situs lain
+PASS third-party tidak diblokir first-party
+PASS ~document: subresource diblokir
+PASS ~document: navigasi utama lolos
+PASS path rule cocok
+PASS path rule tidak menyentuh path lain
+PASS path file persis
+PASS data: tidak diblokir
+PASS blob: tidak diblokir
+PASS kosmetik global ada
+PASS kosmetik youtube hanya di youtube
+Daftar asli: network=236 cosmetic=28 ignored=2
+PASS daftar asli network>150
+PASS daftar asli blokir doubleclick
+PASS daftar asli blokir GA
+PASS daftar asli tidak blokir detik sendiri
+PASS daftar asli tidak blokir youtube watch
+PASS daftar asli blokir youtube pagead
+PASS url polos -> https
+PASS url dengan path
+PASS http non-lokal dinaikkan ke https
+PASS https dipertahankan
+PASS http localhost tetap (cleartext lokal sempit)
+PASS http 127.0.0.1 tetap
+PASS 127.evil.com bukan lokal -> https
+PASS upgradeHttp abaikan https/data
+PASS kata -> pencarian
+PASS satu kata -> pencarian
+PASS localhost tanpa skema -> http lokal
+PASS kosong -> null
+HASIL: 36 lulus, 0 gagal
