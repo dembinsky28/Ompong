@@ -1,0 +1,20 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Ompong Debug, O=Ompong, C=ID
+Signer #1 certificate SHA-256 digest: 8e4a80103550b07baf895c6dad5067a01dfb421a7ac807770c6164608060350c
+Signer #1 certificate SHA-1 digest: 740320941b9362ba947e09883c1b2ab3b276e0f0
+Signer #1 certificate MD5 digest: f8f3760436231028632d7e489fc72907
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 6a6552a4a380767234cde0c531ba6d5932a91ce9b64fa9bc6554943f383e2986
+Signer #1 public key SHA-1 digest: 71361d0210bfae07939dd65aafc0a067a0ad1e05
+Signer #1 public key MD5 digest: b17804783b8d38c63321144eef558ed9
+zipalign -c -p 4: OK
+21d8e342bdd8e02ee22508d3a62b031faff89b2a17973cb69f28085f6df14dd9  dist/Ompong-0.1.0-android.apk
+-rw-rw---- 1 root nogroup 82941 Dec 23 05:17 dist/Ompong-0.1.0-android.apk
