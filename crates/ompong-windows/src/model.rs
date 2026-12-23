@@ -224,6 +224,39 @@ pub fn resolve_input(input: &str, search_engine: usize, typed_by_user: bool) -> 
     Destination::Web(format!("{prefix}{}", percent_encode(text)))
 }
 
+/// Argumen baris perintah pertama yang bukan flag: URL atau path berkas
+/// lokal yang dibuka saat aplikasi mulai (mis. `Ompong.exe halaman.html`,
+/// `Ompong.exe https://contoh.id`). Path Windows (`C:\\...` / `\\\\server`)
+/// diubah jadi URL `file:///`; flag (`--...`) dan argumen kosong diabaikan.
+/// Ini juga jalur uji jujur di Wine: memuat halaman lokal tanpa klik.
+pub fn startup_input(args: &[String]) -> Option<String> {
+    let arg = args
+        .iter()
+        .map(|a| a.trim())
+        .find(|a| !a.is_empty() && !a.starts_with('-'))?;
+    let bytes = arg.as_bytes();
+    let is_drive_path = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/');
+    if is_drive_path || arg.starts_with("\\\\") {
+        let normalized = arg.replace('\\', "/");
+        let mut url = String::from("file:///");
+        for (i, ch) in normalized.chars().enumerate() {
+            match ch {
+                ' ' => url.push_str("%20"),
+                '#' => url.push_str("%23"),
+                '?' => url.push_str("%3F"),
+                // Huruf drive + ':' dipertahankan; ':' lain di-encode.
+                ':' if i != 1 => url.push_str("%3A"),
+                _ => url.push(ch),
+            }
+        }
+        return Some(url);
+    }
+    Some(arg.to_string())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bookmark {
     pub name: &'static str,
@@ -805,6 +838,20 @@ impl Browser {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn startup_arg_url_and_local_path() {
+        assert_eq!(startup_input(&[]), None);
+        assert_eq!(startup_input(&["--flag".into()]), None);
+        assert_eq!(
+            startup_input(&["--x".into(), "https://contoh.id".into()]),
+            Some("https://contoh.id".into())
+        );
+        assert_eq!(
+            startup_input(&[r"C:\Users\Bos\halaman uji.html".into()]),
+            Some("file:///C:/Users/Bos/halaman%20uji.html".into())
+        );
+    }
 
     #[test]
     fn resolve_url_search_and_internal() {
