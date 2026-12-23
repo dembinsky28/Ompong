@@ -7,10 +7,13 @@ memory pill, ikon Shield + ekstensi, beranda wallpaper/jam/search/shortcut.
 
 ## Arsitektur
 
-- `src/model.rs`, `src/layout.rs`, `src/theme.rs` — logika murni
-  (`forbid(unsafe_code)`), teruji di Linux: tab/sesi lazy, resolusi
-  URL-vs-pencarian + kebijakan core, pengaturan, unduhan, geometri/hit-test,
-  palet/wallpaper.
+- `src/model.rs`, `src/layout.rs`, `src/theme.rs`, `src/scene.rs`,
+  `src/extensions.rs` — logika murni (`forbid(unsafe_code)`), teruji di
+  Linux: tab/sesi lazy, resolusi URL-vs-pencarian + kebijakan core,
+  pengaturan, unduhan, geometri/hit-test, palet, renderer wallpaper
+  beranda (gradasi ber-dither, bulan bercelah+glow, palem/perahu/
+  pantulan), dan rencana pasang ekstensi (validator manifest/CRX core,
+  teks dialog izin, transisi daftar terpasang).
 - `src/platform/` — satu-satunya tempat `unsafe` (tiap blok berkomentar
   SAFETY), hanya `cfg(windows)`:
   - `mod.rs` jendela/input/aksi/persistensi,
@@ -82,8 +85,27 @@ memory pill, ikon Shield + ekstensi, beranda wallpaper/jam/search/shortcut.
   WebView2 di `WebView2\`. Restore sesi dimatikan = `session.txt` lama
   dihapus (saat dimatikan, saat mulai, dan saat simpan sesi). Menu Keluar
   melewati shutdown yang sama dengan tombol tutup jendela.
-- Ikon ekstensi membuka Pengaturan → Ekstensi; host ekstensi CRX/MV3 belum
-  terpasang di shell ini (dikerjakan terpisah) dan dinyatakan apa adanya.
+- **Host ekstensi WebView2** (`ICoreWebView2Profile7`, tersedia di
+  webview2-com 0.39 — tidak perlu FFI manual): environment dibuat dengan
+  `AreBrowserExtensionsEnabled=true`; Pengaturan → Ekstensi memasang
+  berkas `.crx` (tanda tangan CRX3 + ZIP + manifest diverifikasi
+  `ompong-core`, diekstrak aman ke `%LOCALAPPDATA%\Ompong\extensions\`)
+  atau folder unpacked, selalu sesudah dialog izin yang menampilkan
+  semua izin manifest (termasuk opsional/tidak dikenal, urut risiko,
+  bawaan tombol "Tidak"). Daftar ekstensi profil dimuat dengan
+  `GetBrowserExtensions`; saklar = `Enable`, tombol Hapus = `Remove`
+  dengan konfirmasi. Profil yang dipakai profil default (bukan
+  InPrivate); bila belum ada tab web biasa, controller tersembunyi
+  pemilik profil dibuat hanya atas permintaan UI ekstensi agar lazy
+  start beranda utuh. Runtime terlalu tua untuk Profile7 dinyatakan
+  apa adanya. Batas jujur: pasang langsung dari halaman Chrome Web
+  Store belum bisa (unduh `.crx` dulu), ikon/popup/badge ekstensi di
+  toolbar belum ditampilkan shell, dan `AddBrowserExtension` belum
+  pernah berhasil dieksekusi di lingkungan uji kami (lihat Status
+  bukti) — belum terbukti runtime sampai Windows asli.
+- Argumen baris perintah pertama (URL/path berkas/`ompong://ekstensi`)
+  dibuka saat mulai; kegagalan mesin/ekstensi dicatat ke
+  `%LOCALAPPDATA%\Ompong\ompong.log`.
 
 ## Bangun & uji
 
@@ -95,12 +117,27 @@ cargo build -p ompong-windows --release   # di Windows: target\release\ompong.ex
 
 Syarat jalan: Windows 10/11 + Microsoft Edge WebView2 Evergreen Runtime.
 
-## Status bukti (2026-12-23, dari Linux)
+## Status bukti (2026-12-23, dari Linux + Wine 9)
 
-- `cargo test/clippy/fmt --workspace` lulus di Linux (stub + logika murni).
-- `cargo check` lulus untuk `x86_64-pc-windows-gnu` dan
-  `x86_64-pc-windows-msvc` (target ditambah via rustup).
-- `cargo build --target x86_64-pc-windows-gnu` **gagal link** di VM Linux:
-  `x86_64-w64-mingw32-dlltool` tidak ada. Belum ada `.exe` yang dihasilkan
-  atau dijalankan; perilaku runtime (render, WebView2, InPrivate, Shield,
-  unduhan, DPI, frame kustom) **belum terbukti** sampai diuji di Windows.
+- `cargo test -p ompong-windows -p ompong-core` lulus di Linux
+  (windows 26, core 57+2); `cargo clippy --all-targets` bersih di Linux
+  dan target `x86_64-pc-windows-gnu`; `cargo fmt` bersih.
+- Build release `x86_64-pc-windows-gnu` (mingw) menghasilkan PE32+ GUI
+  x86-64; DLL hanya sistem + `WebView2Loader.dll`. Paket uji di
+  `dist/windows-x64/` (exe + loader + README-uji + LICENSE + SHA256SUMS).
+- Beranda native terbukti tampil di Wine 9 + Xvfb:
+  `dist/bukti/windows-wine-home.png` (bulan bercelah+glow, gradasi tanpa
+  pita, palem/perahu/pantulan, placeholder search, tombol cari gradien,
+  ikon Shield/puzzle, tile berlogo) dan UI Ekstensi di
+  `dist/bukti/windows-wine-extensions.png`. Wine bukan Windows asli;
+  font pengganti.
+- Mesin WebView2 **belum terbukti memuat halaman** di lingkungan ini,
+  dengan bukti persis: tanpa runtime `CreateCoreWebView2Environment`
+  gagal `0x80070002`; installer resmi (bootstrapper maupun standalone
+  x64) adalah stub 32-bit dan Wine VM ini tanpa wine32
+  (`syswow64\ntdll.dll error c0000135`); Fixed Version Runtime
+  144.0.3719.93 x64 yang diekstrak manual dan ditunjuk lewat
+  `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` gagal `0x80000003`, juga dengan
+  `--no-sandbox --disable-gpu` (`dist/bukti/windows-wine-webview2-gagal.png`).
+  Jadi navigasi/Shield situs nyata/unduhan/privat/ekstensi **belum
+  terbukti runtime** sampai diuji di Windows asli.
