@@ -256,9 +256,11 @@ pub struct HomeLayout {
 
 pub fn home(content: Rect, shortcut_count: usize) -> HomeLayout {
     let cx = content.x + content.w / 2;
-    let clock_y = content.y + (content.h / 6).clamp(48, 118);
+    // Mockup v2: jam mulai ~15% tinggi konten, search pill tepat di bawah
+    // sapaan (bukan jauh di tengah), shortcut menempel di bawahnya.
+    let clock_y = content.y + (content.h * 15 / 100).clamp(40, 112);
     let search_w = 764.min(content.w * 88 / 100).max(280);
-    let search_pill = Rect::new(cx - search_w / 2, clock_y + 190, search_w, 62);
+    let search_pill = Rect::new(cx - search_w / 2, clock_y + 158, search_w, 62);
     let search_edit = Rect::new(
         search_pill.x + 64,
         search_pill.y + 18,
@@ -271,7 +273,7 @@ pub fn home(content: Rect, shortcut_count: usize) -> HomeLayout {
     let mut shortcuts = Vec::new();
     let mut sx = cx - total / 2;
     for _ in 0..shortcut_count {
-        shortcuts.push(Rect::new(sx, search_pill.bottom() + 52, tile, tile + 30));
+        shortcuts.push(Rect::new(sx, search_pill.bottom() + 44, tile, tile + 30));
         sx += tile + gap;
     }
     HomeLayout {
@@ -305,6 +307,15 @@ pub fn settings_rows(content: Rect, row_count: usize) -> (Rect, Vec<Rect>) {
     (sidebar, rows)
 }
 
+/// Geometri tombol pada baris ekstensi terpasang: saklar aktif/nonaktif di
+/// kanan (sama seperti saklar pengaturan lain) dan tombol Hapus di kirinya.
+/// Paint dan hit-test memakai rect yang sama persis dari sini.
+pub fn extension_row_buttons(row: Rect) -> (Rect, Rect) {
+    let toggle = Rect::new(row.right() - 76, row.y + 15, 52, 28);
+    let delete = Rect::new(row.right() - 176, row.y + 13, 88, 32);
+    (toggle, delete)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -332,6 +343,15 @@ mod tests {
         assert!(widths[0] > widths[1], "tab aktif lebih lebar");
         let few = tab_widths(1200, 2, 1);
         assert_eq!(few, vec![TAB_W, TAB_ACTIVE_W]);
+    }
+
+    #[test]
+    fn extension_buttons_inside_row_and_disjoint() {
+        let row = Rect::new(400, 200, 800, 56);
+        let (toggle, delete) = extension_row_buttons(row);
+        assert!(toggle.right() <= row.right() && toggle.x >= row.x);
+        assert!(delete.right() < toggle.x, "Hapus tidak menimpa saklar");
+        assert!(delete.contains(delete.x + 4, delete.y + 4));
     }
 
     #[test]
