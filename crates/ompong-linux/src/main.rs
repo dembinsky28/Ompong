@@ -66,7 +66,8 @@ fn parse_args() -> Args {
                 println!(
                     "Ompong Browser 0.1.0 — shell Linux\n\n\
                      Pakai: ompong [--profile DIR] [--port N] [--url URL] [--open] [--no-sandbox]\n\
-                     Env: OMPONG_CHROMIUM=path-mesin OMPONG_PROFILE=dir OMPONG_NO_SANDBOX=1\n\n\
+                     Env: OMPONG_CHROMIUM=path-mesin OMPONG_PROFILE=dir OMPONG_NO_SANDBOX=1\n\
+                     OMPONG_PROXY=host:port (proxy mesin, tanpa kredensial)\n\n\
                      Mesin: chromium/google-chrome/brave di PATH, engine/ di samping biner,\n\
                      atau chrome-headless-shell (uji). UI shell dilayani di 127.0.0.1\n\
                      dengan token sesi; URL dicetak sebagai OMPONG_URL=..."
@@ -160,14 +161,14 @@ fn main() {
     };
     let port = listener.local_addr().map(|a| a.port()).unwrap_or(0);
     let token = session_token();
-    let ext_token = session_token();
+    let ext_secret = session_token();
     let api_base = format!("http://127.0.0.1:{port}");
     let shared = Arc::new(Shared::new(
         Arc::clone(&cdp_client),
         store,
         api_base.clone(),
         token.clone(),
-        ext_token.clone(),
+        ext_secret.clone(),
     ));
 
     if std::env::var("OMPONG_DEBUG").is_ok() {
@@ -264,8 +265,8 @@ fn main() {
     {
         let shared = Arc::clone(&shared);
         let token = token.clone();
-        let ext_token = ext_token.clone();
-        std::thread::spawn(move || server::serve(listener, shared, token, ext_token));
+        let ext_secret = ext_secret.clone();
+        std::thread::spawn(move || server::serve(listener, shared, token, ext_secret));
     }
     loop {
         if shared.app.lock().unwrap().quit {
