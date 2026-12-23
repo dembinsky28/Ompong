@@ -38,9 +38,9 @@ pub struct Tab {
     pub can_forward: bool,
     pub main_frame: String,
     pub blocked: Vec<BlockedReq>,
-    pub bootstrap_id: Option<String>,
+    pub bootstrap_ids: Vec<String>,
     pub screencasting: bool,
-    /// Konteks eksekusi isolated world ekstensi (`ext::EXT_WORLD`) per
+    /// Konteks eksekusi isolated world per-ekstensi per
     /// frame di tab ini, dilacak dari Runtime.executionContextCreated.
     /// Dipakai deliver runtime.sendMessage agar evaluate berjalan di
     /// isolated world, bukan main world halaman.
@@ -49,6 +49,7 @@ pub struct Tab {
 
 #[derive(Debug, Clone)]
 pub struct ExtContext {
+    pub ext_id: String,
     pub frame_id: String,
     pub context_id: i64,
 }
@@ -214,7 +215,7 @@ impl Shared {
             metrics_params(viewport),
             CDP_TIMEOUT,
         );
-        let bootstrap_id = self.register_bootstrap(&session);
+        let bootstrap_ids = self.register_bootstraps(&session);
         let id = {
             let mut app = self.app.lock().unwrap();
             let id = app.next_tab;
@@ -231,7 +232,7 @@ impl Shared {
                 can_forward: false,
                 main_frame: String::new(),
                 blocked: Vec::new(),
-                bootstrap_id,
+                bootstrap_ids,
                 screencasting: false,
                 ext_contexts: Vec::new(),
             });
@@ -647,56 +648,70 @@ impl Shared {
 
     // ---------- ekstensi ----------
 
-    fn register_bootstrap(&self, session: &str) -> Option<String> {
-        let script = {
+    fn register_bootstraps(&self, session: &str) -> Vec<String> {
+        let scripts: Vec<(String, String)> = {
             let app = self.app.lock().unwrap();
-            ext::bootstrap_js(
-                &app.store.profile_dir,
-                &app.store.extensions,
-                &app.api_base,
-                &app.ext_secret,
-            )
+            app.store
+                .extensions
+                .iter()
+                .filter(|e| e.enabled)
+                .map(|e| {
+                    (
+                        ext::ext_world(&e.id),
+                        ext::bootstrap_js(
+                            &app.store.profile_dir,
+                            e,
+                            &app.api_base,
+                            &app.ext_secret,
+                        ),
+                    )
+                })
+                .collect()
         };
-        // worldName: bootstrap+shim+content script berjalan di isolated
-        // world CDP (DOM bersama halaman, global JS terpisah). Token
-        // per-ekstensi di shim, __ompongDeliver, dan chrome.* tidak
-        // terlihat/tercuri JS main world halaman yang cocok match pattern.
-        let result = self
-            .cdp
-            .call(
+        // worldName per-ekstensi: bootstrap+shim+content script tiap
+        // ekstensi hidup di isolated world-nya sendiri. Token tidak
+        // terlihat main world halaman maupun ekstensi lain (re-audit2
+        // temuan 1: world bersama bocor lewat bungkus window.fetch).
+        let mut ids = Vec::new();
+        for (world, script) in scripts {
+            if let Ok(result) = self.cdp.call(
                 Some(session),
                 "Page.addScriptToEvaluateOnNewDocument",
                 jsonx::obj(vec![
                     ("source", jsonx::s(&script)),
-                    ("worldName", jsonx::s(ext::EXT_WORLD)),
+                    ("worldName", jsonx::s(&world)),
                 ]),
                 CDP_TIMEOUT,
-            )
-            .ok()?;
-        jsonx::get_str(&result, "identifier").map(str::to_string)
+            ) {
+                if let Some(id) = jsonx::get_str(&result, "identifier") {
+                    ids.push(id.to_string());
+                }
+            }
+        }
+        ids
     }
 
     /// Pasang ulang bootstrap di semua tab setelah ekstensi berubah.
     pub fn refresh_bootstraps(&self) {
-        let tabs: Vec<(u64, String, Option<String>)> = {
+        let tabs: Vec<(u64, String, Vec<String>)> = {
             let app = self.app.lock().unwrap();
             app.tabs
                 .iter()
-                .map(|t| (t.id, t.session.clone(), t.bootstrap_id.clone()))
+                .map(|t| (t.id, t.session.clone(), t.bootstrap_ids.clone()))
                 .collect()
         };
-        for (id, session, old) in tabs {
-            if let Some(old_id) = old {
+        for (id, session, olds) in tabs {
+            for old_id in olds {
                 self.cdp.notify(
                     Some(&session),
                     "Page.removeScriptToEvaluateOnNewDocument",
                     jsonx::obj(vec![("identifier", jsonx::s(&old_id))]),
                 );
             }
-            let new_id = self.register_bootstrap(&session);
+            let new_ids = self.register_bootstraps(&session);
             let mut app = self.app.lock().unwrap();
             if let Some(tab) = app.tabs.iter_mut().find(|t| t.id == id) {
-                tab.bootstrap_id = new_id;
+                tab.bootstrap_ids = new_ids;
             }
         }
     }
@@ -847,7 +862,7 @@ impl Shared {
                 // terlacak). Tanpa konteks terlacak tidak ada fallback
                 // main world: halaman bisa memasang __ompongDeliver
                 // palsu dan menerima pesan ekstensi.
-                match self.deliver_target() {
+                match self.deliver_target(ext_id) {
                     Some((session, context_id)) => {
                         match self.evaluate_in(&session, Some(context_id), &expr) {
                             Ok(v) => Ok(v),
@@ -867,7 +882,7 @@ impl Shared {
     /// internal, sasaran adalah tab web terakhir yang bukan halaman
     /// ekstensi/internal — popup tidak boleh menerima pesannya sendiri;
     /// pada popup iframe UI tab aktif memang tetap tab konten.
-    fn deliver_target(&self) -> Option<(String, i64)> {
+    fn deliver_target(&self, ext_id: &str) -> Option<(String, i64)> {
         let app = self.app.lock().unwrap();
         let ext_prefix = format!("{}/ext/", app.api_base);
         let is_web = |t: &Tab| {
@@ -882,15 +897,20 @@ impl Shared {
         // Frame utama diutamakan; subframe hanya bila frame utama belum
         // diketahui dan hanya ada satu konteks, atau sebagai cadangan
         // terakhir konteks paling baru.
-        let context = tab
+        let mine: Vec<&ExtContext> = tab
             .ext_contexts
             .iter()
+            .filter(|c| c.ext_id == ext_id)
+            .collect();
+        let context = mine
+            .iter()
             .find(|c| !tab.main_frame.is_empty() && c.frame_id == tab.main_frame)
+            .copied()
             .or_else(|| {
-                if tab.ext_contexts.len() == 1 {
-                    tab.ext_contexts.first()
+                if mine.len() == 1 {
+                    mine.first().copied()
                 } else {
-                    tab.ext_contexts.last()
+                    mine.last().copied()
                 }
             })?;
         Some((tab.session.clone(), context.context_id))
@@ -1150,7 +1170,11 @@ impl Shared {
                     let is_default = aux
                         .and_then(|a| jsonx::get_bool(a, "isDefault"))
                         .unwrap_or(true);
-                    if jsonx::get_str(context, "name") == Some(ext::EXT_WORLD) && !is_default {
+                    let world = jsonx::get_str(context, "name").unwrap_or("");
+                    if let Some(ext_id) = world
+                        .strip_prefix(ext::EXT_WORLD_PREFIX)
+                        .filter(|_| !is_default)
+                    {
                         if let Some(context_id) = jsonx::get_f64(context, "id") {
                             let frame_id = aux
                                 .and_then(|a| jsonx::get_str(a, "frameId"))
@@ -1158,12 +1182,13 @@ impl Shared {
                                 .to_string();
                             let mut app = self.app.lock().unwrap();
                             if let Some(tab) = app.tabs.iter_mut().find(|t| t.session == session) {
-                                // Satu konteks per frame: dokumen baru di
-                                // frame sama menggantikan konteks lama.
+                                // Satu konteks per ekstensi per frame.
                                 tab.ext_contexts.retain(|c| {
-                                    c.frame_id != frame_id && c.context_id != context_id as i64
+                                    !(c.ext_id == ext_id && c.frame_id == frame_id)
+                                        && c.context_id != context_id as i64
                                 });
                                 tab.ext_contexts.push(ExtContext {
+                                    ext_id: ext_id.to_string(),
                                     frame_id,
                                     context_id: context_id as i64,
                                 });
